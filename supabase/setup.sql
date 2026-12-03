@@ -56,16 +56,58 @@ create or replace function public.is_flagged(t text) returns boolean language sq
     or t ~ '(^|[[:space:]])@[[:alnum:]_.]{3,}';
 $$;
 
+-- Spam-Schutz
+--   pro Absender:  höchstens 3 Nachrichten in 10 Minuten und 10 pro Tag
+--   insgesamt:     höchstens 100 Nachrichten pro Stunde
+--   gleicher Text: wird innerhalb von 24 Stunden nur einmal angenommen
+-- Der Absender wird über einen Fingerabdruck erkannt: SHA-256 aus IP-Adresse plus geheimem Salz.
+-- Die IP selbst wird nie gespeichert, und jeder Eintrag in submit_log wird nach 24 Stunden gelöscht.
+create table if not exists public.app_secrets (key text primary key, value text not null);
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon;
+insert into public.app_secrets (key, value) values ('rate_salt', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')) on conflict (key) do nothing;
+
+create table if not exists public.submit_log (fingerprint text not null, text_hash text not null, created_at timestamptz not null default now());
+create index if not exists submit_log_created_idx on public.submit_log (created_at);
+create index if not exists submit_log_fp_idx on public.submit_log (fingerprint, created_at);
+alter table public.submit_log enable row level security;
+revoke all on public.submit_log from anon;
+
 -- Einziger Weg, eine Nachricht einzusenden. Antwort: published oder review
+-- Fehler: outside_stuttgart, rate_limited, duplicate, busy
 create or replace function public.submit_message(p_recipient text, p_location text, p_lat double precision, p_lng double precision, p_category text, p_color text, p_text text) returns text language plpgsql security definer set search_path = '' as $$
 declare
   v_flagged boolean;
+  v_headers json;
+  v_ip text;
+  v_salt text;
+  v_fp text;
+  v_th text;
 begin
   if p_lat is null or p_lng is null or p_lat not between 48.69 and 48.87 or p_lng not between 9.03 and 9.32 then
     raise exception 'outside_stuttgart';
   end if;
+  delete from public.submit_log where created_at < now() - interval '1 day';
+  v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  v_ip := coalesce(v_headers ->> 'cf-connecting-ip', v_headers ->> 'x-real-ip', trim(split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1)));
+  select value into v_salt from public.app_secrets where key = 'rate_salt';
+  v_fp := case when coalesce(v_ip, '') = '' then 'unknown' else encode(sha256(convert_to(v_ip || v_salt, 'UTF8')), 'hex') end;
+  v_th := encode(sha256(convert_to(public.normalize_text(p_text), 'UTF8')), 'hex');
+  if (select count(*) from public.submit_log where created_at > now() - interval '1 hour') >= 100 then
+    raise exception 'busy';
+  end if;
+  if v_fp <> 'unknown' and (select count(*) from public.submit_log where fingerprint = v_fp and created_at > now() - interval '10 minutes') >= 3 then
+    raise exception 'rate_limited';
+  end if;
+  if v_fp <> 'unknown' and (select count(*) from public.submit_log where fingerprint = v_fp) >= 10 then
+    raise exception 'rate_limited';
+  end if;
+  if exists (select 1 from public.submit_log where text_hash = v_th) then
+    raise exception 'duplicate';
+  end if;
   v_flagged := public.is_flagged(coalesce(p_recipient, '') || ' ' || coalesce(p_location, '') || ' ' || coalesce(p_text, ''));
   insert into public.messages (recipient, location, lat, lng, category, color, text, approved) values (trim(p_recipient), trim(p_location), p_lat, p_lng, p_category, p_color, trim(p_text), not v_flagged);
+  insert into public.submit_log (fingerprint, text_hash) values (v_fp, v_th);
   return case when v_flagged then 'review' else 'published' end;
 end;
 $$;

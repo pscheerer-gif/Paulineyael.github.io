@@ -315,6 +315,7 @@
     .link-btn { background: none; border: none; color: var(--fog); font-size: .7rem; letter-spacing: .2em; cursor: pointer; }
     .link-btn:hover { color: var(--text); }
     #form-msg { font-size: .7rem; letter-spacing: .1em; color: var(--amber); min-height: 1.2em; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .counter { text-align: right; font-size: .6rem; color: var(--fog-dark); }
 
     /* ---------- Mobil ---------- */
@@ -426,6 +427,9 @@
       </label>
 
       <p class="hint">Bitte nur Vornamen. Keine Nachnamen, Adressen, Telefonnummern oder Beleidigungen. Saubere Nachrichten erscheinen sofort, alle anderen lese ich erst.</p>
+
+      <!-- Falle für Bots: Menschen sehen dieses Feld nicht -->
+      <label class="hp" aria-hidden="true">Website <input type="text" id="f-website" tabindex="-1" autocomplete="off"></label>
 
       <div id="form-msg" aria-live="polite"></div>
       <div class="form-actions">
@@ -852,8 +856,10 @@
   });
   $('f-text').addEventListener('input', (e) => { $('f-count').textContent = `${e.target.value.length} / 600`; });
 
+  let composeOpenedAt = 0;
   $('open-compose').addEventListener('click', () => {
     resetForm();
+    composeOpenedAt = Date.now();
     $('compose').showModal();
   });
   function closeCompose() {
@@ -907,6 +913,13 @@
     if (!location) { formMsg.textContent = 'Wo war das?'; return; }
     if (!text) { formMsg.textContent = 'Die Nachricht ist noch leer.'; return; }
 
+    // Bots: Falle ausgefüllt oder in unter 3 Sekunden abgeschickt -> so tun, als wäre alles gut
+    if ($('f-website').value || Date.now() - composeOpenedAt < 3000) {
+      closeCompose();
+      $('source-badge').textContent = 'ZUGESTELLT // WIRD ERST GEPRÜFT';
+      return;
+    }
+
     $('submit-compose').disabled = true;
     formMsg.textContent = 'WIRD ZUGESTELLT ...';
     try {
@@ -924,9 +937,13 @@
       }
     } catch (err) {
       console.error(err);
-      formMsg.textContent = String(err).includes('outside_stuttgart')
-        ? 'Der Ort liegt außerhalb von Stuttgart.'
-        : 'Das hat nicht geklappt. Versuch es gleich noch mal.';
+      const e = String(err);
+      formMsg.textContent =
+        e.includes('outside_stuttgart') ? 'Der Ort liegt außerhalb von Stuttgart.' :
+        e.includes('rate_limited')      ? 'Du hast gerade schon einige Nachrichten geschickt. Warte ein paar Minuten.' :
+        e.includes('duplicate')         ? 'Genau diese Nachricht ist schon angekommen.' :
+        e.includes('busy')              ? 'Gerade ist hier sehr viel los. Versuch es später noch mal.' :
+                                          'Das hat nicht geklappt. Versuch es gleich noch mal.';
     } finally {
       $('submit-compose').disabled = false;
     }
