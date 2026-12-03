@@ -1,0 +1,38 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:var(--grund)}
+  .cover{position:relative;width:960px;height:300px;overflow:hidden;background:var(--grund)}
+  .cover svg{position:absolute;left:480px;top:0}
+  .text{position:absolute;left:40px;bottom:32px;max-width:440px}
+  .name{margin:0;font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:96px;line-height:.95;color:var(--schrift)}
+  .tag{margin:16px 0 0;font-family:var(--font-mono);font-size:13px;line-height:1.5;color:var(--nebel)}
+  .b-nebel{fill:var(--stimmung-nebel)} .b-schrift{fill:var(--schrift)} .b-bernstein{fill:var(--bernstein)}
+  .b-flieder{fill:var(--stimmung-flieder)}
+  .blase{rx:var(--blase)} .cut{fill:var(--grund)} .punkt{fill:var(--bernstein)}
+</style></head>
+<body>
+<div class="cover">
+  <svg width="480" height="300" viewBox="0 0 480 300" aria-hidden="true">
+    <!--
+      Blöcke: stimmung-nebel 216×64, schrift 288×80, stimmung-flieder 120×48, bernstein 320×120 (läuft rechts und unten aus dem Bild); Ecken = blase (24px).
+      Anordnung: ein Chatverlauf, eingehend links, ausgehend rechts versetzt; die letzte, größte Blase ist bernstein und ragt hinaus: die Nachricht, die nie ankam.
+      Muster: wörtliches Motiv "Sprechblase + Punkt" (README: "Die Blase wurde nicht zugestellt"): drei Tipp-Punkte als punkt-Radius aus der schrift-Blase geschnitten, dazu der eine bernstein-Punkt neben der letzten Blase.
+      Skalen: Abstände abstand-3 (16px) zwischen den Blasen und als Punkt-Abstand, abstand-5 (32px) Rand; Radien blase und punkt.
+    -->
+    <rect class="b-nebel blase" x="24" y="24" width="216" height="64"/>
+    <rect class="b-flieder blase" x="24" y="104" width="120" height="48"/>
+    <rect class="b-schrift blase" x="168" y="104" width="288" height="80"/>
+    <circle class="cut" cx="404" cy="144" r="6"/>
+    <circle class="cut" cx="384" cy="144" r="6"/>
+    <circle class="cut" cx="424" cy="144" r="6"/>
+    <rect class="b-bernstein blase" x="200" y="200" width="320" height="120"/>
+    <circle class="punkt" cx="172" cy="260" r="9"/>
+  </svg>
+  <div class="text">
+    <p class="name">Ungesagt<br>0711</p>
+    <p class="tag">Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast.</p>
+  </div>
+</div>
+</body></html>

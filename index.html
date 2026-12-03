@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>STILLE POST // 0711</title>
-  <meta name="description" content="Ein Archiv für Stuttgart: Nachrichten, die nie abgeschickt wurden, und Begegnungen, die man verpasst hat.">
+  <title>Ungesagt 0711</title>
+  <meta name="description" content="Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.">
   <meta name="theme-color" content="#080808">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <!-- Vorschau beim Teilen. Crawler brauchen hier volle URLs. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="STILLE POST // 0711">
-  <meta property="og:description" content="Ein Archiv für Stuttgart: Nachrichten, die nie abgeschickt wurden, und Begegnungen, die man verpasst hat.">
+  <meta property="og:title" content="Ungesagt 0711">
+  <meta property="og:description" content="Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.">
   <meta property="og:url" content="https://pscheerer-gif.github.io/Paulineyael.github.io/">
-  <meta property="og:image" content="https://pscheerer-gif.github.io/Paulineyael.github.io/og-image.png">
+  <meta property="og:image" content="https://pscheerer-gif.github.io/Paulineyael.github.io/og-image.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="de_DE">
@@ -98,7 +99,7 @@
       letter-spacing: 0.06em;
       line-height: 1.05;
     }
-    h1 span { color: var(--amber); }
+    h1 .wordmark { display: block; height: clamp(64px, 13vw, 118px); width: auto; margin-left: -0.6rem; }
     .intro p { margin-top: 1rem; color: var(--fog); font-size: 0.85rem; max-width: 560px; }
 
     /* ---------- Layout ---------- */
@@ -388,14 +389,14 @@
 <body>
 
   <header>
-    <div><span class="pulse"></span>STILLE POST // 0711</div>
+    <div><span class="pulse"></span>UNGESAGT // 0711</div>
     <div id="clock">--:--:--</div>
   </header>
 
   <section class="intro">
-    <h1>Stille Post <span>// 0711</span></h1>
+    <h1><img class="wordmark" src="brand/logos/ungesagt-wortmarke-nacht-transparent.svg" alt="Ungesagt 0711" width="884" height="262"></h1>
     <p>
-      Ein Archiv für Stuttgart: für den Satz, den du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.
+      Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.
       Such nach deinem Namen. Vielleicht wartet hier etwas auf dich.
     </p>
   </section>
@@ -438,7 +439,7 @@
   </div>
 
   <footer>
-    <div>STILLE POST // 0711</div>
+    <div>UNGESAGT // 0711</div>
     <div class="footer-links">
       <button type="button" class="link-btn" id="open-feedback">FEEDBACK</button>
       <a href="admin.html">ADMIN</a>
@@ -844,15 +845,18 @@
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    // Kopf (unterhalb der Story-Leiste von Instagram)
-    mono(28, '#8a847c');
-    ctx.letterSpacing = '6px';
-    const headW = ctx.measureText('STILLE POST // 0711').width;
-    ctx.letterSpacing = '0px';
-    const hx = W / 2 - (headW + 34) / 2;
-    ctx.beginPath(); ctx.arc(hx + 9, 290 - 10, 9, 0, Math.PI * 2);
-    ctx.fillStyle = mood; ctx.shadowColor = mood; ctx.shadowBlur = 24; ctx.fill(); ctx.shadowBlur = 0;
-    mono(28, '#8a847c'); spaced('STILLE POST // 0711', hx + 34, 290, 6);
+    // Kopf: die Wortmarke (unterhalb der Story-Leiste von Instagram)
+    const logo = await new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(img); img.onerror = () => res(null);
+      img.src = 'brand/logos/ungesagt-wortmarke-nacht-transparent.svg';
+    });
+    if (logo) {
+      const lw = 420, lh = lw * 262 / 884;
+      ctx.drawImage(logo, W / 2 - lw / 2, 365 - lh, lw, lh);
+    } else {
+      serif(96, '#d4cfc7', true); spaced('ungesagt', W / 2, 300, 0, 'center');
+    }
 
     // Karte
     const CX = 90, CW = W - 180, pad = 56;
@@ -921,19 +925,19 @@
 
     // Werbung für die Seite
     const ay = Math.max(CY + cardH + 150, 1450);
-    serif(54, '#d4cfc7', true); spaced('Gesehen auf Stille Post', W / 2, ay, 1, 'center');
+    serif(54, '#d4cfc7', true); spaced('Gesehen auf ungesagt', W / 2, ay, 1, 'center');
     mono(26, '#8a847c'); spaced('Du willst auch eine Nachricht hinterlassen?', W / 2, ay + 70, 1, 'center');
     mono(30, mood); spaced(SITE_URL, W / 2, ay + 130, 2, 'center');
 
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'stille-post-story.png', { type: 'image/png' });
+    const file = new File([blob], 'ungesagt-story.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Stille Post // 0711' }); return; }
+      try { await navigator.share({ files: [file], title: 'Ungesagt 0711' }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'stille-post-story.png';
+    a.download = 'ungesagt-story.png';
     document.body.append(a);
     a.click();
     a.remove();
