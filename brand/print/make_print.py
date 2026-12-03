@@ -431,10 +431,13 @@ u1 = sticker(f'''
   <span style="color:{NEBEL_H};position:relative">un<span style="position:absolute;left:-.6mm;right:-.6mm;top:55%;height:.7mm;background:{KORALLE}"></span></span><span style="color:{SCHRIFT}">gefühlt.</span></p>
 {SPRUCH_FUSS(NEBEL, LINIE)}''', NACHT)
 
-def seal_ring(words=('UNGESAGT0711.DE', 'STUTTGART', '0711'), r=17.4, c=23, size=3.1, ls=.75):
+def seal_ring(words=('UNGESAGTO711.DE', 'STUTTGART', 'O711'), mid_r=17.9, c=23, size=3.1, ls=.75):
     """Ringschrift mit gezeichneten Trennpunkten: Wörter und Punkte exakt gleich verteilt.
-    Der Pfad startet links und läuft im Uhrzeigersinn; das erste Wort steht mittig oben."""
+    Der Pfad startet links und läuft im Uhrzeigersinn; das erste Wort steht mittig oben.
+    Die Schrift sitzt mittig im Band zwischen den Kreisen: Grundlinie = Bandmitte minus halbe Versalhöhe.
+    Space Mono hat eine Null mit Punkt, deshalb steht in der Ringschrift das große O."""
     import math
+    r = mid_r - .35 * size                                   # Versalhöhe Space Mono: 700/1000 em
     L = 2 * math.pi * r
     adv = .612 * size + ls                                   # Space Mono: 612/1000 em je Zeichen
     w = [len(t) * adv - ls for t in words]
@@ -445,21 +448,22 @@ def seal_ring(words=('UNGESAGT0711.DE', 'STUTTGART', '0711'), r=17.4, c=23, size
                 f'<textPath href="#ring" startOffset="{pos:.3f}">{t}</textPath></text>')
         mid = pos + wi + g / 2
         phi = math.pi + mid / r
-        rr = r + .35 * size                                  # halbe Versalhöhe über der Grundlinie
-        dots += f'<circle cx="{c + rr * math.cos(phi):.3f}" cy="{c + rr * math.sin(phi):.3f}" r=".42" fill="{TINTE}"/>'
+        rr = mid_r
+        dots += f'<circle cx="{c + rr * math.cos(phi):.3f}" cy="{c + rr * math.sin(phi):.3f}" r=".24" fill="{TINTE}"/>'
         pos += wi + g
-    return out + dots
+    path = f'<path id="ring" d="M{c},{c} m-{r:.3f},0 a{r:.3f},{r:.3f} 0 1,1 {2*r:.3f},0 a{r:.3f},{r:.3f} 0 1,1 -{2*r:.3f},0" fill="none"/>'
+    return path + out + dots
 
+SEAL_Y = (18.1, 23.9, 29.1)   # Grundlinien der Mitte, auf optische Mitte des Kreises ausgemessen
 # U2 · Siegel (Rosé): Spruch im Ring, Herzschlag-Punkt in der Mitte
 u2 = sticker(f'''
 <svg viewBox="0 0 46 46" style="width:44mm;height:44mm">
   <circle cx="23" cy="23" r="21.6" fill="none" stroke="{TINTE}" stroke-width=".35"/>
   <circle cx="23" cy="23" r="14.2" fill="none" stroke="{TINTE}" stroke-width=".35"/>
-  <path id="ring" d="M23,23 m-17.4,0 a17.4,17.4 0 1,1 34.8,0 a17.4,17.4 0 1,1 -34.8,0" fill="none"/>
 {seal_ring()}
-  <text x="23" y="20.6" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungesagt</text>
-  <text x="23" y="26.4" text-anchor="middle" font-family="Cormorant Garamond" font-size="6.4" fill="{TINTE}">≠</text>
-  <text x="23" y="31.6" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungefühlt</text>
+  <text x="23" y="{SEAL_Y[0]}" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungesagt</text>
+  <text x="23" y="{SEAL_Y[1]}" text-anchor="middle" font-family="Cormorant Garamond" font-size="6.4" fill="{TINTE}">≠</text>
+  <text x="23" y="{SEAL_Y[2]}" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungefühlt</text>
 </svg>''', ROSE)
 
 # U3 · Zettel (Abendblau): getippter Zettel mit Klebestreifen, leicht schief
