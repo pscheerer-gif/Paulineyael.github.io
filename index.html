@@ -128,6 +128,7 @@
     /* ---------- Steuerung ---------- */
     .controls { display: grid; gap: 0.8rem; margin-bottom: 1.5rem; }
     .search-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+    [hidden] { display: none !important; }
     .field {
       display: flex; flex-direction: column; gap: 0.3rem;
       font-size: 0.65rem; letter-spacing: 0.2em; color: var(--fog-dark);
@@ -289,8 +290,10 @@
     }
     dialog::backdrop { background: rgba(0,0,0,.78); }
     dialog h2 { font-family: var(--serif); font-weight: 400; font-size: 1.9rem; letter-spacing: .05em; margin-bottom: 1.2rem; }
-    .form { display: grid; gap: 1rem; }
-    .cat-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .cat-switch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
+    .form input, .form select, .form textarea { min-width: 0; max-width: 100%; }
+    .form .link-btn { white-space: normal; text-align: left; }
     .cat-switch label {
       border: 1px solid var(--line); padding: 0.6rem; cursor: pointer;
       font-size: 0.7rem; letter-spacing: .18em; color: var(--fog);
@@ -308,6 +311,10 @@
     }
     .colors input:checked + span { border-color: var(--bg); outline: 1px solid var(--c); box-shadow: 0 0 12px var(--c); }
     .colors input:focus-visible + span { outline: 2px solid var(--text); }
+    #compose-form { position: relative; }
+    .close-x { position: absolute; top: -0.4rem; right: -0.4rem; width: 2.4rem; height: 2.4rem; background: none;
+      border: 1px solid transparent; color: var(--fog); font: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+    .close-x:hover, .close-x:focus-visible { color: var(--amber); border-color: var(--amber); outline: none; }
     .hint { font-size: 0.65rem; letter-spacing: .06em; color: var(--fog-dark); line-height: 1.5; }
     .hint.picked { color: var(--amber); }
     .form textarea { resize: vertical; min-height: 110px; font-family: var(--serif); font-size: 1.15rem; }
@@ -383,13 +390,14 @@
   </div>
 
   <footer>
-    <div>STILLE POST // 0711 · NUR VORNAMEN, KEINE ADRESSEN</div>
+    <div>STILLE POST // 0711</div>
     <div><a href="datenschutz.html">DATENSCHUTZ</a></div>
   </footer>
 
   <!-- Verfassen -->
   <dialog id="compose" aria-labelledby="compose-title">
     <form class="form" id="compose-form" method="dialog" novalidate>
+      <button type="button" class="close-x" id="close-compose" aria-label="Schließen">&times;</button>
       <h2 id="compose-title">Nachricht hinterlassen</h2>
 
       <div class="cat-switch" role="radiogroup" aria-label="Kategorie">
@@ -426,7 +434,7 @@
         <span class="counter" id="f-count">0 / 600</span>
       </label>
 
-      <p class="hint">Bitte nur Vornamen. Keine Nachnamen, Adressen, Telefonnummern oder Beleidigungen. Saubere Nachrichten erscheinen sofort, alle anderen lese ich erst.</p>
+      <p class="hint">Keine Telefonnummern, Links oder Beleidigungen. Saubere Nachrichten erscheinen sofort, alle anderen erst nach einer Prüfung.</p>
 
       <!-- Falle für Bots: Menschen sehen dieses Feld nicht -->
       <label class="hp" aria-hidden="true">Website <input type="text" id="f-website" tabindex="-1" autocomplete="off"></label>
@@ -866,6 +874,7 @@
     $('compose').close();
   }
   $('cancel-compose').addEventListener('click', closeCompose);
+  $('close-compose').addEventListener('click', closeCompose);
   $('compose').addEventListener('close', () => {
     if (picking) return;   // Dialog ist nur kurz zu, weil ein Punkt gewählt wird
     if (pickMarker) { pickMarker.remove(); pickMarker = null; }
