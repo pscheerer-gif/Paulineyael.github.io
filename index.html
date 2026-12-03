@@ -206,6 +206,48 @@
       animation: pulse 3s infinite;
     }
 
+    /* Häkchen fürs Archiv */
+    .archive-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      margin-top: 1.2rem;
+      text-align: left;
+      font-size: 0.72rem;
+      line-height: 1.6;
+      letter-spacing: 0.05em;
+      color: #8a847c;
+      cursor: pointer;
+    }
+    .archive-opt input {
+      appearance: none;
+      flex: 0 0 auto;
+      width: 14px;
+      height: 14px;
+      margin-top: 0.2rem;
+      border: 1px solid #6e6a64;
+      background: transparent;
+      cursor: pointer;
+    }
+    .archive-opt input:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(200, 138, 75, 0.5);
+    }
+    .archive-opt input:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+    .archive-opt.unavailable { display: none; }
+
+    .burn-count {
+      margin: 1.5rem 0 2rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: #6e6a64;
+      min-height: 1em;
+    }
+
+    footer a { color: inherit; cursor: pointer; }
+    footer a:hover { color: var(--accent); }
+
     /* Hinweis nur auf Touch-Geräten */
     .touch-hint {
       display: none;
@@ -263,20 +305,24 @@
     <h1>WAS ENDEN MUSS</h1>
     <p class="subtitle">
       Der längste Schatten des Jahres liegt über diesem Archiv.<br>
-      Schreib nieder, was du nicht mit ins nächste Jahr nehmen willst. Es wird nicht gespeichert. Es wird ausgelöscht.
+      Schreib nieder, was du nicht mit ins nächste Jahr nehmen willst. <span id="storage-note">Es wird nicht gespeichert. Es wird ausgelöscht.</span>
     </p>
 
     <div class="ritual-box">
-      <textarea id="secret-input" placeholder="Tippe einen Gedanken, einen Namen, eine Last..."></textarea>
-      <br>
+      <textarea id="secret-input" maxlength="2000" placeholder="Tippe einen Gedanken, einen Namen, eine Last..."></textarea>
+      <label class="archive-opt" id="archive-opt">
+        <input type="checkbox" id="archive-check">
+        <span>Anonym ins Archiv geben. Es wird gespeichert, und ich lese es.</span>
+      </label>
       <button onclick="burnThought()">Der Dunkelheit übergeben</button>
-      <div id="status-msg"></div>
+      <div id="status-msg" aria-live="polite"></div>
     </div>
+    <p class="burn-count" id="burn-count"></p>
     <p class="touch-hint" id="touch-hint">WISCH DURCHS DUNKEL. NICHT ALLES HIER IST SICHTBAR.</p>
   </main>
 
   <footer>
-    <div>KEINE DATENBANK // KEINE SPUREN</div>
+    <div id="footer-note">KEINE DATENBANK // KEINE SPUREN</div>
     <div id="countdown">SONNENWENDE LÄUFT...</div>
   </footer>
 
@@ -343,7 +389,52 @@
     setInterval(updateTime, 1000);
     updateTime();
 
-    // 3. Gedanken verbrennen + Geheimes Passwort
+    // 3. Archiv & Zähler über Supabase
+    // Beides sind öffentliche Werte (Project URL + publishable/anon key) und dürfen im Code stehen.
+    // Die Datenbank erlaubt Besuchern nur Schreiben, kein Lesen (siehe supabase/setup.sql).
+    const SUPABASE_URL = '';   // z. B. https://abcdefgh.supabase.co
+    const SUPABASE_KEY = '';   // publishable key (sb_publishable_...) oder anon key
+    const backendReady = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+    // Ohne Datenbank bleibt alles beim alten Versprechen: nichts wird gespeichert.
+    // Erst wenn URL und Key eingetragen sind, erscheinen Häkchen, Zähler und die neuen Texte.
+    if (backendReady) {
+      document.getElementById('storage-note').textContent =
+        'Es wird ausgelöscht. Nur wenn du es selbst ins Archiv gibst, bleibt eine Abschrift.';
+      document.getElementById('footer-note').innerHTML =
+        'NICHTS BLEIBT, AUSSER DU WILLST ES // <a href="datenschutz.html">DATENSCHUTZ</a>';
+    } else {
+      document.getElementById('archive-opt').classList.add('unavailable');
+    }
+
+    async function supabase(path, body) {
+      const res = await fetch(SUPABASE_URL + path, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json',
+          // Beim Archiv nichts zurückgeben lassen: Besucher dürfen dort nicht lesen
+          ...(path.startsWith('/rest/v1/archive') ? { 'Prefer': 'return=minimal' } : {})
+        },
+        body: JSON.stringify(body || {})
+      });
+      if (!res.ok) throw new Error('Supabase ' + res.status);
+      const raw = await res.text();
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function showCount(n) {
+      if (typeof n !== 'number' || n < 1) return;
+      const word = n === 1 ? 'LAST IST' : 'LASTEN SIND';
+      document.getElementById('burn-count').textContent =
+        `${n.toLocaleString('de-DE')} ${word} SCHON IM DUNKEL`;
+    }
+
+    if (backendReady) {
+      supabase('/rest/v1/rpc/get_burns').then(showCount).catch(() => {});
+    }
+
+    // 4. Gedanken verbrennen + Geheimes Passwort
     function burnThought() {
       const input = document.getElementById('secret-input');
       const status = document.getElementById('status-msg');
@@ -363,13 +454,31 @@
         return;
       }
 
+      const check = document.getElementById('archive-check');
+      const toArchive = backendReady && check.checked;
+      let archived = Promise.resolve(false);
+
+      if (backendReady) {
+        if (toArchive) {
+          archived = supabase('/rest/v1/archive', { text }).then(() => true).catch(() => false);
+        }
+        supabase('/rest/v1/rpc/increment_burns').then(showCount).catch(() => {});
+      }
+
       input.classList.add('burn-effect');
       status.textContent = "ZERFÄLLT ZU ASCHE...";
 
-      setTimeout(() => {
+      setTimeout(async () => {
         input.value = "";
         input.classList.remove('burn-effect');
-        status.textContent = "AUSGELÖSCHT. ES EXISTIERT NICHT MEHR.";
+        check.checked = false;
+        if (!toArchive) {
+          status.textContent = "AUSGELÖSCHT. ES EXISTIERT NICHT MEHR.";
+        } else if (await archived) {
+          status.textContent = "AUSGELÖSCHT. EINE ABSCHRIFT LIEGT IM ARCHIV.";
+        } else {
+          status.textContent = "AUSGELÖSCHT. INS ARCHIV HAT ES DIESMAL NICHT GEREICHT.";
+        }
       }, 1600);
     }
   </script>
