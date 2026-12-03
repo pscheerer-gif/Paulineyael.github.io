@@ -418,6 +418,54 @@ k4 = sticker(f'''
 </div>''', FLIEDER)
 
 
+# ---------------------------------------------------------------- Vier Varianten: „Ungesagt heißt nicht ungefühlt.“
+SPRUCH_FUSS = (lambda col, line: f'<div style="width:46mm;display:flex;justify-content:space-between;align-items:center;margin-top:3mm;border-top:.25mm solid {line};padding-top:1.4mm">'
+               f'<span class="label" style="font-size:4.4pt;color:{col};letter-spacing:.2em">Stuttgart · 0711</span>'
+               f'<span class="mono" style="font-size:4.8pt;color:{col}">{URL}</span></div>')
+
+# U1 · Durchgestrichen (Nacht): aus „ungefühlt“ wird „gefühlt“
+u1 = sticker(f'''
+<p class="serif" style="font-size:30pt;line-height:.85;color:{SCHRIFT};width:46mm;text-align:left">Ungesagt</p>
+<p class="label" style="font-size:6pt;color:{NEBEL};width:46mm;text-align:left;letter-spacing:.3em;margin:2.6mm 0 1.4mm">heißt nicht</p>
+<p class="serif" style="font-size:30pt;line-height:.9;width:46mm;text-align:left;font-style:italic;white-space:nowrap">
+  <span style="color:{NEBEL_H};position:relative">un<span style="position:absolute;left:-.6mm;right:-.6mm;top:55%;height:.7mm;background:{KORALLE}"></span></span><span style="color:{SCHRIFT}">gefühlt.</span></p>
+{SPRUCH_FUSS(NEBEL, LINIE)}''', NACHT)
+
+# U2 · Siegel (Rosé): Spruch im Ring, Herzschlag-Punkt in der Mitte
+u2 = sticker(f'''
+<svg viewBox="0 0 46 46" style="width:44mm;height:44mm">
+  <circle cx="23" cy="23" r="21.6" fill="none" stroke="{TINTE}" stroke-width=".35"/>
+  <circle cx="23" cy="23" r="14.2" fill="none" stroke="{TINTE}" stroke-width=".35"/>
+  <path id="ring" d="M23,23 m-17.4,0 a17.4,17.4 0 1,1 34.8,0 a17.4,17.4 0 1,1 -34.8,0" fill="none"/>
+  <text font-family="Space Mono" font-size="3.1" fill="{TINTE}"><textPath href="#ring" textLength="108" lengthAdjust="spacing">UNGESAGT0711.DE · STUTTGART · 0711 · </textPath></text>
+  <text x="23" y="20.6" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungesagt</text>
+  <text x="23" y="26.4" text-anchor="middle" font-family="Cormorant Garamond" font-size="6.4" fill="{TINTE}">≠</text>
+  <text x="23" y="31.6" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungefühlt</text>
+</svg>''', ROSE)
+
+# U3 · Zettel (Abendblau): getippter Zettel mit Klebestreifen, leicht schief
+u3 = sticker(f'''
+<div style="position:relative;transform:rotate(-3deg);width:40mm;background:#fbf8f2;padding:6mm 4mm 4mm;text-align:left;box-shadow:.6mm .8mm 0 #5f86bd">
+  <div style="position:absolute;left:13mm;top:-2.2mm;width:14mm;height:4.6mm;background:#e8dcc4;transform:rotate(4deg)"></div>
+  <p class="mono" style="font-size:10.5pt;line-height:1.35;color:{TINTE}">ungesagt<br>heißt nicht<br>ungefühlt.<span style="display:inline-block;width:2.4mm;height:3.6mm;background:{KORALLE};margin-left:.6mm;vertical-align:-.4mm"></span></p>
+  <p class="label" style="font-size:4.2pt;color:{NEBEL_H};letter-spacing:.18em;margin-top:3.4mm">Stuttgart · 0711</p>
+</div>
+<p class="mono" style="font-size:4.8pt;color:{TINTE};margin-top:4mm">{URL}</p>''', ABENDBLAU)
+
+# U4 · Zwei Hälften (Nacht oben, Koralle unten): die Kante ist das „heißt nicht“
+u4 = sticker(f'''
+<div style="position:absolute;left:-4.4mm;top:23mm;width:55mm;height:32mm;background:{KORALLE}"></div>
+<div style="position:relative;width:46mm;height:46mm;text-align:left">
+  <p class="serif" style="position:absolute;left:0;top:3mm;font-size:31pt;line-height:1;color:{SCHRIFT}">Ungesagt</p>
+  <span class="label" style="position:absolute;left:0;top:17mm;font-size:5.6pt;color:{SCHRIFT};background:{NACHT};border:.3mm solid {SCHRIFT};border-radius:3mm;padding:1mm 2.4mm;letter-spacing:.24em">heißt nicht</span>
+  <p class="serif" style="position:absolute;left:0;top:24.5mm;font-size:31pt;line-height:1;color:{TINTE};font-style:italic">ungefühlt.</p>
+  <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between">
+    <span class="label" style="font-size:4.4pt;color:{TINTE};letter-spacing:.2em">Stuttgart · 0711</span>
+    <span class="mono" style="font-size:4.8pt;color:{TINTE}">{URL}</span>
+  </div>
+</div>''', NACHT)
+
+
 JOBS = [
     ('Plakat-1_Gesucht_Abreisszettel', gesucht, '210mm', (794, 1123)),
     ('Plakat-2_Nicht-zugestellt_dunkel', zugestellt, '210mm', (794, 1123)),
@@ -443,6 +491,10 @@ JOBS = [
     ('Behalten-2_Briefmarke', k2, '54.8mm', (207, 207)),
     ('Behalten-3_Hallo-sagen', k3, '54.8mm', (207, 207)),
     ('Behalten-4_Ungefuehlt', k4, '54.8mm', (207, 207)),
+    ('Ungefuehlt-1_Durchgestrichen', u1, '54.8mm', (207, 207)),
+    ('Ungefuehlt-2_Siegel', u2, '54.8mm', (207, 207)),
+    ('Ungefuehlt-3_Zettel', u3, '54.8mm', (207, 207)),
+    ('Ungefuehlt-4_Zwei-Haelften', u4, '54.8mm', (207, 207)),
 ]
 # Ausgewählt für den Druck (Dezember 2026)
 ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Punkt': 'Sticker-B_Hier-verpasst'}
