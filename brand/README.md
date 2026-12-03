@@ -156,6 +156,10 @@ Die Schriftdateien liegen im Ordner `fonts/` der Website. Beide Schriften stehen
 
 <img src="logos/ungesagt-stempel-papier.svg" alt="Stempel Papier" height="120">
 
+**Stempel Adresse** · [ungesagt-stempel-adresse-nacht.svg](logos/ungesagt-stempel-adresse-nacht.svg)
+
+<img src="logos/ungesagt-stempel-adresse-nacht.svg" alt="Stempel Adresse" height="120">
+
 **Favicon** · [ungesagt-favicon.svg](logos/ungesagt-favicon.svg)
 
 <img src="logos/ungesagt-favicon.svg" alt="Favicon" height="120">

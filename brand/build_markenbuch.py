@@ -22,6 +22,7 @@ LOGOS = [
     ('Signet Papier', 'ungesagt-signet-papier.svg'),
     ('Stempel Nacht', 'ungesagt-stempel-nacht.svg'),
     ('Stempel Papier', 'ungesagt-stempel-papier.svg'),
+    ('Stempel Adresse', 'ungesagt-stempel-adresse-nacht.svg'),
     ('Favicon', 'ungesagt-favicon.svg'),
     ('Wortmarke einfarbig', 'ungesagt-wortmarke-einfarbig.svg'),
     ('Signet einfarbig', 'ungesagt-signet-einfarbig.svg'),

@@ -114,13 +114,12 @@ def signet(ink, amber, glow=True, size=512, with_dot=True):
     return size, size, defs + bubble + u + pt
 
 # ---------------- Stempel: Poststempel zum Teilen ----------------
-def stamp(ink, amber, glow=True, size=600):
+def stamp(ink, amber, glow=True, size=600, text='UNGESAGT · NICHT ZUGESTELLT · STUTTGART 0711 · '):
     cx = cy = size / 2
     R1, R2 = size*0.47, size*0.455
     R3 = size*0.315
     body = (f'<circle cx="{cx}" cy="{cy}" r="{R1:.1f}" fill="none" stroke="{ink}" stroke-width="2.5"/>'
             f'<circle cx="{cx}" cy="{cy}" r="{R3:.1f}" fill="none" stroke="{ink}" stroke-width="1.5" opacity=".6"/>')
-    text = 'UNGESAGT · NICHT ZUGESTELLT · STUTTGART 0711 · '
     tsize = size * 0.05
     rad = (R2 + R3) / 2 - tsize * 0.32
     total = mono.width(text, tsize, track=0)
@@ -158,6 +157,10 @@ for tag, ink, sub, amber, bg in [('nacht', PAPIER, NEBEL, BERNSTEIN, NACHT), ('p
     write(f'ungesagt-signet-{tag}-transparent.svg', w, h, b)
     w, h, b = stamp(ink, amber, glow=(tag == 'nacht'))
     write(f'ungesagt-stempel-{tag}.svg', w, h, b, bg)
+
+# Sticker-Stempel mit Adresse im Ring
+w, h, b = stamp(PAPIER, BERNSTEIN, True, text='UNGESAGT0711.DE · NICHT ZUGESTELLT · STUTTGART · ')
+write('ungesagt-stempel-adresse-nacht.svg', w, h, b, NACHT)
 
 # Einfarbig (z. B. für Stempel, Gravur, Sticker)
 w, h, b = wordmark(TINTE, TINTE, TINTE, glow=False, fade=False)
