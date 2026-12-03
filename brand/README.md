@@ -17,6 +17,7 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 
 - Schreib den Namen im Fließtext **Ungesagt 0711** (großes U, Leerzeichen, Vorwahl). In der Wortmarke steht er immer klein und kursiv: *ungesagt*.
 - Kürz ihn nicht auf „U0711“ und schreib nicht „UNGESAGT0711“ zusammen.
+- Die Adresse ist **ungesagt0711.de**, immer klein und ohne „www“.
 - „0711“ ist die Vorwahl von Stuttgart. Sie steht hochgestellt neben dem Wort, in `vorwahl` und `nebel`.
 
 ## Logo
