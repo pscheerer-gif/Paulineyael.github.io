@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARCHIVE // 12</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Space+Mono:ital,wght@0,400;1,400&display=swap');
+
+    :root {
+      --bg: #070707;
+      --text: #d4cfc7;
+      --accent: #c88a4b;
+      --dim: #2a2826;
+      --mouse-x: 50vw;
+      --mouse-y: 50vh;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      cursor: crosshair;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2rem;
+      position: relative;
+    }
+
+    /* Taschenlampen-Lichtkegel */
+    .flashlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle 220px at var(--mouse-x) var(--mouse-y),
+        transparent 0%,
+        rgba(7, 7, 7, 0.94) 80%,
+        rgba(7, 7, 7, 0.99) 100%
+      );
+      z-index: 10;
+      transition: opacity 0.5s ease;
+    }
+
+    /* Versteckte Botschaften im Hintergrund */
+    .hidden-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      font-size: 0.75rem;
+      color: var(--accent);
+      opacity: 0.65;
+    }
+
+    .secret-note {
+      position: absolute;
+      letter-spacing: 0.15em;
+    }
+
+    header, footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      color: #6e6a64;
+      z-index: 20;
+    }
+
+    main {
+      max-width: 600px;
+      margin: auto;
+      z-index: 20;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 400;
+      font-size: clamp(2.5rem, 6vw, 4.2rem);
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #8a847c;
+      line-height: 1.7;
+      margin-bottom: 3rem;
+    }
+
+    .ritual-box {
+      border: 1px solid var(--dim);
+      padding: 2rem;
+      background: rgba(15, 14, 13, 0.8);
+      position: relative;
+    }
+
+    textarea {
+      width: 100%;
+      height: 110px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--dim);
+      color: var(--accent);
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.4rem;
+      resize: none;
+      outline: none;
+      padding: 0.5rem 0;
+      transition: opacity 1.5s ease, filter 1.5s ease;
+    }
+
+    textarea::placeholder {
+      color: #45413c;
+    }
+
+    .burn-effect {
+      opacity: 0;
+      filter: blur(12px);
+      transform: translateY(-20px);
+    }
+
+    button {
+      margin-top: 1.5rem;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.75rem 2rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: var(--accent);
+      color: var(--bg);
+      box-shadow: 0 0 25px rgba(200, 138, 75, 0.4);
+    }
+
+    #status-msg {
+      margin-top: 1.2rem;
+      font-size: 0.75rem;
+      color: #78726a;
+      min-height: 1.2em;
+      letter-spacing: 0.1em;
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-right: 8px;
+      animation: pulse 3s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; box-shadow: 0 0 10px var(--accent); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Lichtkegel -->
+  <div class="flashlight" id="flashlight"></div>
+
+  <!-- Versteckte Hinweise im Dunkeln -->
+  <div class="hidden-layer">
+    <div class="secret-note" style="top: 18%; left: 12%;">48.7758° N, 9.1829° E</div>
+    <div class="secret-note" style="top: 72%; left: 15%;">NICHTS BLEIBT IM LICHT</div>
+    <div class="secret-note" style="top: 28%; right: 14%;">21.12.2026 // 21:50</div>
+    <div class="secret-note" style="bottom: 18%; right: 18%;">SCHLÜSSEL: SOLSTIZ</div>
+  </div>
+
+  <header>
+    <div><span class="pulse-dot"></span>SEKTOR 12 // DEZEMBER</div>
+    <div id="clock">00:00:00</div>
+  </header>
+
+  <main>
+    <h1>WAS ENDEN MUSS</h1>
+    <p class="subtitle">
+      Der längste Schatten des Jahres liegt über diesem Archiv.<br>
+      Schreib nieder, was du nicht mit ins nächste Jahr nehmen willst. Es wird nicht gespeichert. Es wird ausgelöscht.
+    </p>
+
+    <div class="ritual-box">
+      <textarea id="secret-input" placeholder="Tippe einen Gedanken, einen Namen, eine Last..."></textarea>
+      <br>
+      <button onclick="burnThought()">Der Dunkelheit übergeben</button>
+      <div id="status-msg"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div>KEINE DATENBANK // KEINE SPUREN</div>
+    <div id="countdown">SONNENWENDE LÄUFT...</div>
+  </footer>
+
+  <script>
+    // 1. Taschenlampen-Bewegung (Maus & Touch)
+    const root = document.documentElement;
+    document.addEventListener('mousemove', (e) => {
+      root.style.setProperty('--mouse-x', e.clientX + 'px');
+      root.style.setProperty('--mouse-y', e.clientY + 'px');
+    });
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        root.style.setProperty('--mouse-x', e.touches[0].clientX + 'px');
+        root.style.setProperty('--mouse-y', e.touches[0].clientY + 'px');
+      }
+    });
+
+    // 2. Live-Uhr & Countdown zur Wintersonnenwende (21. Dez)
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE');
+
+      const solstice = new Date(now.getFullYear(), 11, 21, 21, 50, 0);
+      const diff = solstice - now;
+
+      if (diff > 0) {
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / 1000 / 60) % 60);
+        document.getElementById('countdown').textContent = `NOCH ${days}T ${hours}H ${mins}M BIS ZUR TIEFSTEN NACHT`;
+      } else {
+        document.getElementById('countdown').textContent = `DIE WENDE HAT BEGONNEN`;
+      }
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // 3. Gedanken verbrennen + Geheimes Passwort
+    function burnThought() {
+      const input = document.getElementById('secret-input');
+      const status = document.getElementById('status-msg');
+      const text = input.value.trim();
+
+      if (!text) {
+        status.textContent = "DIE LEERE KANN NICHT VERBRANNT WERDEN.";
+        return;
+      }
+
+      // Easter Egg: Wenn jemand das versteckte Wort aus dem Dunkeln eintippt
+      if (text.toUpperCase() === "SOLSTIZ") {
+        document.getElementById('flashlight').style.opacity = '0';
+        status.style.color = '#c88a4b';
+        status.textContent = "ZUGANG GEWÄHRT. DIE SCHATTEN WEICHEN.";
+        input.value = "";
+        return;
+      }
+
+      input.classList.add('burn-effect');
+      status.textContent = "ZERFÄLLT ZU ASCHE...";
+
+      setTimeout(() => {
+        input.value = "";
+        input.classList.remove('burn-effect');
+        status.textContent = "AUSGELÖSCHT. ES EXISTIERT NICHT MEHR.";
+      }, 1600);
+    }
+  </script>
+</body>
+</html>
