@@ -89,6 +89,8 @@
       display: inline-block; width: 7px; height: 7px; border-radius: 50%;
       background: var(--amber); margin-right: 10px; animation: pulse 3s infinite;
     }
+    header .brand { display: flex; align-items: center; gap: 10px; }
+    header .signet { width: 36px; height: 36px; margin: -9px 0 -9px -8px; }
     @keyframes pulse { 0%,100% { opacity: .25; } 50% { opacity: 1; box-shadow: 0 0 10px var(--amber); } }
 
     .intro { padding: 2.5rem 2rem 1.5rem; max-width: 760px; }
@@ -389,7 +391,7 @@
 <body>
 
   <header>
-    <div><span class="pulse"></span>UNGESAGT // 0711</div>
+    <div class="brand"><img class="signet" src="brand/logos/ungesagt-signet-nacht-transparent.svg" alt="" width="36" height="36">UNGESAGT // 0711</div>
     <div id="clock">--:--:--</div>
   </header>
 

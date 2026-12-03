@@ -92,14 +92,14 @@ def wordmark(ink, sub, amber, glow=True, fade=True):
     return w, 262, ('<defs>' + glow_filter('g', 7) + '</defs>' if glow else '') + body
 
 # ---------------- Signet: nie zugestellte Sprechblase ----------------
-def signet(ink, amber, glow=True, size=512):
+def signet(ink, amber, glow=True, size=512, with_dot=True):
     s = size / 512
     # Sprechblase mit Zipfel unten links, als Kontur
-    bx, by, bw, bh, rr = 52*s, 84*s, 330*s, 250*s, 96*s
+    bx, by, bw, bh, rr = 52*s, 84*s, 330*s, 250*s, 84*s
     sw = 11*s
     bubble = (f'<path d="M{bx+rr:.1f},{by:.1f} H{bx+bw-rr:.1f} A{rr:.1f},{rr:.1f} 0 0 1 {bx+bw:.1f},{by+rr:.1f} '
-              f'V{by+bh-rr:.1f} A{rr:.1f},{rr:.1f} 0 0 1 {bx+bw-rr:.1f},{by+bh:.1f} H{bx+110*s:.1f} '
-              f'L{bx+40*s:.1f},{by+bh+66*s:.1f} L{bx+58*s:.1f},{by+bh:.1f} H{bx+rr:.1f} '
+              f'V{by+bh-rr:.1f} A{rr:.1f},{rr:.1f} 0 0 1 {bx+bw-rr:.1f},{by+bh:.1f} H{bx+150*s:.1f} '
+              f'L{bx+70*s:.1f},{by+bh+70*s:.1f} L{bx+rr+12*s:.1f},{by+bh:.1f} H{bx+rr:.1f} '
               f'A{rr:.1f},{rr:.1f} 0 0 1 {bx:.1f},{by+bh-rr:.1f} V{by+rr:.1f} A{rr:.1f},{rr:.1f} 0 0 1 {bx+rr:.1f},{by:.1f} Z" '
               f'fill="none" stroke="{ink}" stroke-width="{sw:.1f}" stroke-linejoin="round"/>')
     # kursives u in der Blase
@@ -109,8 +109,8 @@ def signet(ink, amber, glow=True, size=512):
     u = f'<path d="{d}" fill="{ink}"/>'
     # der glimmende Punkt rechts unten: "nicht zugestellt"
     r = 30*s
-    pt = dot(bx + bw + 40*s, by + bh + 34*s, r, amber, glow, 'gs')
-    defs = '<defs>' + glow_filter('gs', 14*s) + '</defs>' if glow else ''
+    pt = dot(bx + bw + 40*s, by + bh + 34*s, r, amber, glow, 'gs') if with_dot else ''
+    defs = '<defs>' + glow_filter('gs', 14*s) + '</defs>' if (glow and with_dot) else ''
     return size, size, defs + bubble + u + pt
 
 # ---------------- Stempel: Poststempel zum Teilen ----------------
@@ -155,6 +155,7 @@ for tag, ink, sub, amber, bg in [('nacht', PAPIER, NEBEL, BERNSTEIN, NACHT), ('p
     write(f'ungesagt-wortmarke-{tag}-transparent.svg', w, h, b)
     w, h, b = signet(ink, amber, glow=(tag == 'nacht'))
     write(f'ungesagt-signet-{tag}.svg', w, h, b, bg)
+    write(f'ungesagt-signet-{tag}-transparent.svg', w, h, b)
     w, h, b = stamp(ink, amber, glow=(tag == 'nacht'))
     write(f'ungesagt-stempel-{tag}.svg', w, h, b, bg)
 
@@ -165,12 +166,12 @@ w, h, b = signet(TINTE, TINTE, glow=False)
 write('ungesagt-signet-einfarbig.svg', w, h, b)
 
 # Lockup: Signet + Wortmarke
-sw_, sh_, sig = signet(PAPIER, BERNSTEIN, True, size=230)
+sw_, sh_, sig = signet(PAPIER, BERNSTEIN, True, size=230, with_dot=False)  # nur ein Punkt: der der Wortmarke
 ww, wh, wb = wordmark(PAPIER, NEBEL, BERNSTEIN, True)
-sig_off = (wh - 230) / 2
+sig_off = 34  # Blase sitzt auf Höhe der Kleinbuchstaben
 wb2 = wb.replace('id="g"', 'id="g2"').replace('url(#g)', 'url(#g2)')
-lock = '<g transform="translate(0,' + str(sig_off) + ')">' + sig + '</g><g transform="translate(250,0)">' + wb2 + '</g>'
-write('ungesagt-lockup-nacht.svg', 250 + ww, wh, lock, NACHT)
+lock = '<g transform="translate(0,' + str(sig_off) + ')">' + sig + '</g><g transform="translate(196,0)">' + wb2 + '</g>'
+write('ungesagt-lockup-nacht.svg', 196 + ww, wh, lock, NACHT)
 
 # Favicon (klein, ohne u, damit es bei 16px lesbar bleibt)
 def favicon():
