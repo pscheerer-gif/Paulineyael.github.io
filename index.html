@@ -181,6 +181,30 @@
       transition: background .25s, color .25s, box-shadow .25s;
     }
     .btn:hover { background: var(--amber); color: var(--bg); box-shadow: 0 0 22px rgba(200,138,75,.35); }
+    .optional { color: var(--fog-dark); font-size: 0.85em; margin-left: 0.5rem; }
+
+    /* Der wichtigste Knopf: leicht gefüllt, ruhig atmender Schein */
+    #open-compose {
+      position: relative;
+      background: linear-gradient(180deg, rgba(200,138,75,.22), rgba(200,138,75,.08));
+      color: #e8c49b;
+      padding: 0.85rem 1.6rem;
+      font-size: 0.75rem;
+      box-shadow: 0 0 18px -4px rgba(200,138,75,.45), inset 0 0 0 1px rgba(200,138,75,.25);
+      animation: breathe 3.6s ease-in-out infinite;
+    }
+    #open-compose::before {
+      content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--amber); box-shadow: 0 0 8px var(--amber); margin-right: 0.7rem; vertical-align: 0.1em;
+    }
+    #open-compose:hover, #open-compose:focus-visible {
+      background: var(--amber); color: var(--bg); outline: none;
+      box-shadow: 0 0 30px rgba(200,138,75,.55); animation: none;
+    }
+    @keyframes breathe {
+      0%, 100% { box-shadow: 0 0 14px -6px rgba(200,138,75,.35), inset 0 0 0 1px rgba(200,138,75,.2); }
+      50%      { box-shadow: 0 0 26px -2px rgba(200,138,75,.6),  inset 0 0 0 1px rgba(200,138,75,.35); }
+    }
 
     .status-line {
       display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
@@ -356,7 +380,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .pulse, .glow-marker .ring { animation: none; }
+      .pulse, .glow-marker .ring, #open-compose { animation: none; }
       .msg { transition: none; }
     }
   </style>
@@ -400,7 +424,7 @@
           <button class="chip place" id="place-chip" hidden></button>
           <span class="spacer"></span>
           <button class="chip" id="open-random" type="button">ZUFALLSNACHRICHT</button>
-          <button class="btn" id="open-compose">+ Nachricht schreiben</button>
+          <button class="btn" id="open-compose">Nachricht schreiben</button>
         </div>
       </div>
 
@@ -477,7 +501,7 @@
         <input type="text" id="f-recipient" maxlength="40" required placeholder="Vorname oder kurze Beschreibung">
       </label>
 
-      <label class="field">ORT
+      <label class="field"><span>ORT <span class="optional">· FREIWILLIG</span></span>
         <select id="f-spot"></select>
       </label>
       <label class="field" id="custom-place-field" hidden>EIGENER ORT
@@ -653,7 +677,7 @@
     return await sb('/rest/v1/rpc/submit_message', {
       method: 'POST',
       body: JSON.stringify({
-        p_recipient: msg.recipient, p_location: msg.location, p_lat: msg.lat, p_lng: msg.lng,
+        p_recipient: msg.recipient, p_location: msg.location || null, p_lat: msg.lat ?? null, p_lng: msg.lng ?? null,
         p_category: msg.category, p_color: msg.color, p_text: msg.text
       })
     });
@@ -728,9 +752,12 @@
     const head = el('div', 'msg-head');
     const to = el('div', 'to');
     to.append(el('b', null, 'AN:'), document.createTextNode(m.recipient));
-    const loc = el('div');
-    loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
-    head.append(to, loc);
+    head.append(to);
+    if (m.location) {
+      const loc = el('div');
+      loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
+      head.append(loc);
+    }
     const foot = el('div', 'msg-foot');
     const share = el('button', 'share-btn', 'STORY TEILEN');
     share.type = 'button';
@@ -871,8 +898,10 @@
     ctx.letterSpacing = '0px';
     spaced(name, CX + pad + 90, y, 3);
     y += 56;
-    mono(26, '#5e5952'); spaced('ORT:', CX + pad, y, 4);
-    mono(28, '#8a847c'); spaced(m.location, CX + pad + 90, y, 2);
+    if (m.location) {
+      mono(26, '#5e5952'); spaced('ORT:', CX + pad, y, 4);
+      mono(28, '#8a847c'); spaced(m.location, CX + pad + 90, y, 2);
+    }
 
     // Sprechblase mit dem Text
     const by = y + 40;
@@ -989,7 +1018,7 @@
     const visible = messages.filter(m =>
       (state.category === 'ALLE' || m.category === state.category) &&
       (!state.name || norm(m.recipient).includes(norm(state.name).trim())) &&
-      Number.isFinite(+m.lat) && Number.isFinite(+m.lng));
+      m.lat != null && m.lng != null && Number.isFinite(+m.lat) && Number.isFinite(+m.lng));
 
     for (const m of visible) {
       const key = placeKey(m);
@@ -1051,7 +1080,7 @@
 
   function buildForm() {
     const sel = $('f-spot');
-    sel.append(new Option('Ort wählen ...', ''));
+    sel.append(new Option('Kein Ort', ''));
     const g1 = document.createElement('optgroup'); g1.label = 'Bekannte Orte';
     SPOTS.forEach(s => g1.append(new Option(s.name, s.name)));
     const g2 = document.createElement('optgroup'); g2.label = 'Stadtbezirke';
@@ -1153,13 +1182,12 @@
       const s = ALL_PLACES.find(x => x.name === spotVal);
       location = s.name; lat = s.lat; lng = s.lng;
     } else if (spotVal === CUSTOM) {
-      location = $('f-place').value.trim();
-      if (!picked) { formMsg.textContent = 'Klick noch auf die Karte, damit der Ort einen Punkt bekommt.'; return; }
-      lat = picked.lat; lng = picked.lng;
+      // Eigener Ort: Name und Punkt sind beide freiwillig
+      location = $('f-place').value.trim() || (picked ? 'Stuttgart' : null);
+      if (picked) { lat = picked.lat; lng = picked.lng; }
     }
 
-    if (!recipient) { formMsg.textContent = 'An wen geht die Nachricht?'; return; }
-    if (!location) { formMsg.textContent = 'Wo war das?'; return; }
+    if (!recipient) { formMsg.textContent = 'An wen geht die Nachricht? Ein Name oder eine kurze Beschreibung reicht.'; return; }
     if (!text) { formMsg.textContent = 'Die Nachricht ist noch leer.'; return; }
 
     // Bots: Falle ausgefüllt oder in unter 3 Sekunden abgeschickt -> so tun, als wäre alles gut

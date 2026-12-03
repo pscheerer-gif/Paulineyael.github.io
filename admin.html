@@ -211,7 +211,7 @@
     meta.className = 'meta';
     meta.append(
       line('AN:', m.recipient),
-      line('ORT:', m.location),
+      line('ORT:', m.location || '—'),
       line('ART:', m.category + ' // ' + new Date(m.created_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }))
     );
     const text = document.createElement('div');
@@ -299,7 +299,7 @@
     wrap.append(bars(days14.slice().reverse().map((d) => [shortDay(d), msgDay.filter((x) => x === d).length])));
 
     const byPlace = {};
-    for (const m of messages) byPlace[m.location] = (byPlace[m.location] || 0) + 1;
+    for (const m of messages) { const k = m.location || 'Ohne Ort'; byPlace[k] = (byPlace[k] || 0) + 1; }
     const places = Object.entries(byPlace).sort((a, b) => b[1] - a[1]).slice(0, 15);
     wrap.append(el('h2', null, 'WO (TOP 15 ORTE)'));
     wrap.append(places.length ? bars(places) : el('p', 'note', 'Noch keine Nachrichten.'));

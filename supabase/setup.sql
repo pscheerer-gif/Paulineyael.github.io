@@ -84,7 +84,7 @@ declare
   v_fp text;
   v_th text;
 begin
-  if p_lat is null or p_lng is null or p_lat not between 48.69 and 48.87 or p_lng not between 9.03 and 9.32 then
+  if (p_lat is null) <> (p_lng is null) or (p_lat is not null and (p_lat not between 48.69 and 48.87 or p_lng not between 9.03 and 9.32)) then
     raise exception 'outside_stuttgart';
   end if;
   delete from public.submit_log where created_at < now() - interval '1 day';
@@ -106,7 +106,7 @@ begin
     raise exception 'duplicate';
   end if;
   v_flagged := public.is_flagged(coalesce(p_recipient, '') || ' ' || coalesce(p_location, '') || ' ' || coalesce(p_text, ''));
-  insert into public.messages (recipient, location, lat, lng, category, color, text, approved) values (trim(p_recipient), trim(p_location), p_lat, p_lng, p_category, p_color, trim(p_text), not v_flagged);
+  insert into public.messages (recipient, location, lat, lng, category, color, text, approved) values (trim(p_recipient), nullif(trim(coalesce(p_location, '')), ''), p_lat, p_lng, p_category, p_color, trim(p_text), not v_flagged);
   insert into public.submit_log (fingerprint, text_hash) values (v_fp, v_th);
   return case when v_flagged then 'review' else 'published' end;
 end;
@@ -220,3 +220,6 @@ $$;
 revoke all on function public.set_published_at() from public, anon, authenticated;
 drop trigger if exists messages_published_at on public.messages;
 create trigger messages_published_at before insert or update on public.messages for each row execute function public.set_published_at();
+
+-- Ort ist freiwillig: Nachrichten ohne Ort haben keinen Punkt auf der Karte
+alter table public.messages alter column location drop not null, alter column lat drop not null, alter column lng drop not null;
