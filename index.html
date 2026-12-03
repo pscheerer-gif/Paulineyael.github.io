@@ -732,7 +732,7 @@
     loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
     head.append(to, loc);
     const foot = el('div', 'msg-foot');
-    const share = el('button', 'share-btn', 'STORY ↓');
+    const share = el('button', 'share-btn', 'STORY TEILEN');
     share.type = 'button';
     share.title = 'Als Instagram-Story speichern';
     share.addEventListener('click', (e) => { e.stopPropagation(); shareImage(m); });
