@@ -354,6 +354,70 @@ f4 = sticker(f'''
 </div>''', NACHT, '.c{left:4mm;width:46mm;align-items:flex-start}')
 
 
+# ---------------------------------------------------------------- Behalte-Sticker: für Laptop und Trinkflasche
+# Gedanke: Der Spruch ist das Motiv, nicht der QR-Code. Er soll auch ohne die Website etwas bedeuten.
+# Der Absender bleibt klein (QR-Code ca. 12 mm oder nur die Adresse), damit der Sticker nicht nach Werbung aussieht.
+
+# K1 · Entwurf (Papier)
+k1 = sticker(f'''
+<div style="width:46mm;display:flex;justify-content:space-between;align-items:center;border-bottom:.25mm solid {TINTE};padding-bottom:1.2mm">
+  <span class="label" style="font-size:4.8pt;color:{TINTE};letter-spacing:.2em">Entwürfe (1)</span>
+  <span class="label" style="font-size:4.4pt;color:{BERN_T};letter-spacing:.14em">nicht gesendet</span>
+</div>
+<p class="serif" style="font-size:19pt;line-height:.98;color:{TINTE};width:46mm;text-align:left;margin-top:3mm">Manche Sätze bleiben für immer im <i>Entwurf.</i><span style="display:inline-block;width:.5mm;height:5.2mm;background:{TINTE};margin-left:.8mm;vertical-align:-.8mm"></span></p>
+<div style="width:46mm;display:flex;justify-content:space-between;align-items:flex-end;margin-top:3.4mm">
+  <span class="mono" style="font-size:5pt;color:{NEBEL_H}">{URL}</span>
+  {qr_tile(11.5, bg='#ffffff', pad=1, radius=1)}
+</div>''', PAPIER)
+
+# K2 · Briefmarke (Koralle auf weißem Zackenrand)
+perf = ''.join(f'<circle cx="{x}" cy="{y}" r="1.25" fill="#ffffff"/>'
+               for i in range(13) for x, y in [(2 + i * 3.833, 0), (2 + i * 3.833, 50), (0, 2 + i * 3.833), (50, 2 + i * 3.833)])
+k2 = sticker(f'''
+<svg viewBox="0 0 50 50" style="position:absolute;left:-2mm;top:-2mm;width:50mm;height:50mm">
+  <rect x="0" y="0" width="50" height="50" fill="{KORALLE}"/>{perf}
+  <rect x="5" y="5" width="40" height="40" fill="none" stroke="{TINTE}" stroke-width=".25"/>
+</svg>
+<div style="position:relative;width:38mm;height:38mm;text-align:left">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start">
+    <span class="label" style="font-size:4.6pt;color:{TINTE};letter-spacing:.2em">Stuttgart</span>
+    <span class="serif" style="font-size:15pt;line-height:.8;color:{TINTE}">0711</span>
+  </div>
+  <p class="serif" style="font-size:25pt;line-height:.86;color:{TINTE};font-style:italic;margin-top:5mm">Nie<br>abge&shy;schickt.</p>
+  <p class="label" style="font-size:4.4pt;line-height:1.7;color:{TINTE};letter-spacing:.18em;margin-top:3mm">Porto:<br>ein bisschen Mut</p>
+  <svg viewBox="0 0 20 20" style="position:absolute;right:-4mm;bottom:-4.5mm;width:16mm;height:16mm;transform:rotate(-14deg)">
+    <circle cx="10" cy="10" r="9.2" fill="none" stroke="{TINTE}" stroke-width=".45"/>
+    <circle cx="10" cy="10" r="6.4" fill="none" stroke="{TINTE}" stroke-width=".3"/>
+    <path id="pm" d="M10,10 m-7.8,0 a7.8,7.8 0 1,1 15.6,0 a7.8,7.8 0 1,1 -15.6,0" fill="none"/>
+    <text font-family="Space Mono" font-size="1.55" letter-spacing=".25" fill="{TINTE}"><textPath href="#pm" textLength="47.5" lengthAdjust="spacing">UNGESAGT0711.DE · STUTTGART · </textPath></text>
+    <text x="10" y="9.6" text-anchor="middle" font-family="Space Mono" font-size="1.7" fill="{TINTE}">NICHT</text>
+    <text x="10" y="12.4" text-anchor="middle" font-family="Space Mono" font-size="1.7" fill="{TINTE}">ZUGESTELLT</text>
+  </svg>
+</div>''', '#ffffff')
+
+# K3 · Nicht zugestellt (Nacht, Chatblase)
+k3 = sticker(f'''
+<div style="width:46mm;display:flex;flex-direction:column;align-items:flex-end">
+  <div style="max-width:40mm;background:{SCHRIFT};border-radius:4.5mm 4.5mm 1mm 4.5mm;padding:2.6mm 3.4mm;text-align:left">
+    <p class="serif" style="font-size:17pt;line-height:1;color:{TINTE}">Ich hätte Hallo sagen sollen.</p>
+  </div>
+  <p class="mono" style="font-size:5.2pt;color:{KORALLE};margin-top:1.4mm;display:flex;align-items:center;gap:1.2mm">
+    Nicht zugestellt <span style="display:inline-flex;width:3mm;height:3mm;border-radius:50%;background:{KORALLE};color:{NACHT};font-size:5pt;align-items:center;justify-content:center">!</span></p>
+</div>
+<div style="width:46mm;display:flex;justify-content:space-between;align-items:flex-end;margin-top:5mm">
+  <span class="label" style="font-size:4.4pt;color:{NEBEL};letter-spacing:.2em;line-height:1.6;text-align:left">Ungesagt // 0711<br><span style="text-transform:none;letter-spacing:0">{URL}</span></span>
+  {qr_tile(11.5, pad=1, radius=1)}
+</div>''', NACHT)
+
+# K4 · Ungesagt heißt nicht ungefühlt (Flieder, reine Typo)
+k4 = sticker(f'''
+<p class="serif" style="font-size:30pt;line-height:.8;color:{TINTE};width:46mm;text-align:left;letter-spacing:-.01em">Unge&shy;sagt<br><span style="font-size:15pt;line-height:1.4">heißt nicht</span><br><i>unge&shy;fühlt.</i></p>
+<div style="width:46mm;display:flex;justify-content:space-between;align-items:center;margin-top:3mm;border-top:.25mm solid {TINTE};padding-top:1.4mm">
+  <span class="label" style="font-size:4.4pt;color:{TINTE};letter-spacing:.2em">Stuttgart · 0711</span>
+  <span class="mono" style="font-size:4.8pt;color:{TINTE}">{URL}</span>
+</div>''', FLIEDER)
+
+
 JOBS = [
     ('Plakat-1_Gesucht_Abreisszettel', gesucht, '210mm', (794, 1123)),
     ('Plakat-2_Nicht-zugestellt_dunkel', zugestellt, '210mm', (794, 1123)),
@@ -375,6 +439,10 @@ JOBS = [
     ('XL-2_Such-deinen-Namen', f2, '54.8mm', (207, 207)),
     ('XL-3_Abfahrtstafel', f3, '54.8mm', (207, 207)),
     ('XL-4_Hier-Punkt', f4, '54.8mm', (207, 207)),
+    ('Behalten-1_Entwurf', k1, '54.8mm', (207, 207)),
+    ('Behalten-2_Briefmarke', k2, '54.8mm', (207, 207)),
+    ('Behalten-3_Hallo-sagen', k3, '54.8mm', (207, 207)),
+    ('Behalten-4_Ungefuehlt', k4, '54.8mm', (207, 207)),
 ]
 # Ausgewählt für den Druck (Dezember 2026)
 ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Punkt': 'Sticker-B_Hier-verpasst'}
