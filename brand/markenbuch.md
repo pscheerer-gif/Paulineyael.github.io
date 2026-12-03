@@ -40,6 +40,7 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 - `bernstein` kommt pro Ansicht an wenigen Stellen vor: am Punkt, am Schreiben-Knopf, an aktiven Filtern und Links. Mehr Bernstein macht die Seite laut.
 - Die sechs `stimmung-*`-Farben gehören den Nachrichten, nicht der Marke. Sie färben den oberen Kartenrand, den Strich an der Blase, den Kategorie-Tag und den Kartenpunkt einer einzelnen Nachricht. Flächen füllen sie nie.
 - Die Stimmungen heißen Honig, Koralle, Rosé, Flieder, Abendblau und Salbei. Sie leuchten wie Lichter in der Nacht und sind auf `grund` alle über 8:1 lesbar. Honig ist heller als `bernstein`, damit Marke und Nachricht nicht verschwimmen.
+- Wer will, wählt statt einer der sechs Stimmungen eine eigene Farbe über das Farbfeld. Zu dunkle Farben hellt die Seite auf, damit sie auf `grund` noch leuchten.
 
 ## Schrift
 

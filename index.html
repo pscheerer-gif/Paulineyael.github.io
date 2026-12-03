@@ -359,6 +359,40 @@
     }
     .colors input:checked + span { border-color: var(--bg); outline: 1px solid var(--c); box-shadow: 0 0 12px var(--c); }
     .colors input:focus-visible + span { outline: 2px solid var(--text); }
+    .colors .custom span { background: conic-gradient(#ef8a6f, #e3a35f, #8fc7a6, #82aee8, #b39af0, #ec9bb0, #ef8a6f); position: relative; }
+    .colors .custom span::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #080808; font-size: 15px; line-height: 1; }
+    .colors .custom.set span { background: var(--c); }
+    .colors .custom.set span::after { content: ''; }
+    .color-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+    .reply-box { display: grid; gap: .7rem; border: 1px solid var(--line); padding: .8rem .9rem; }
+    .check { display: flex; align-items: center; gap: .6rem; font-size: .65rem; letter-spacing: .2em; color: var(--text); cursor: pointer; }
+    .check input { accent-color: var(--amber); width: 16px; height: 16px; flex: none; }
+    .form-msg { font-size: .7rem; letter-spacing: .1em; color: var(--amber); min-height: 1.2em; }
+    .lead { font-family: var(--serif); font-size: 1.2rem; line-height: 1.4; color: var(--text); }
+    .key-link { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--amber); font: inherit; font-size: .72rem; padding: .6rem .7rem; border-radius: 0; }
+    #mailbox, #claim, #keybox { width: min(620px, calc(100vw - 2rem)); }
+    #mailbox-body { display: grid; gap: 1rem; }
+    #mailbox-body .msg, #claim-card .msg { cursor: default; transform: none; box-shadow: none; }
+    .claim-btn { align-self: flex-start; background: none; border: 1px solid var(--mood); color: var(--mood); font: inherit; font-size: .6rem; letter-spacing: .2em; padding: .3rem .6rem; cursor: pointer; }
+    .claim-btn:hover, .claim-btn:focus-visible { background: var(--mood); color: var(--bg); outline: none; }
+    .key-item { display: flex; justify-content: space-between; gap: 1rem; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: .7rem; letter-spacing: .12em; padding: .7rem .8rem; cursor: pointer; }
+    .key-item:hover, .key-item:focus-visible { border-color: var(--amber); outline: none; }
+    .key-kind { color: var(--amber); flex: none; }
+    .key-to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mb-h { font-size: .65rem; letter-spacing: .2em; color: var(--fog); font-weight: 400; margin-top: .4rem; }
+    .claim { border: 1px solid var(--line); border-left: 2px solid var(--amber); padding: .8rem .9rem; display: grid; gap: .55rem; }
+    .claim.abgelehnt { opacity: .55; border-left-color: var(--line); }
+    .claim.bestaetigt { border-left-color: #8fc7a6; }
+    .claim-meta { font-size: .6rem; letter-spacing: .18em; color: var(--fog); }
+    .claim-answer { font-size: .75rem; color: var(--text); overflow-wrap: anywhere; }
+    .claim-answer b { font-weight: 400; color: var(--fog-dark); }
+    .claim-note { font-family: var(--serif); font-size: 1.15rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note-box { border: 1px solid var(--line); padding: .7rem .9rem; font-size: .75rem; line-height: 1.5; color: var(--text); }
+    .note-box.bestaetigt { border-color: #8fc7a6; color: #8fc7a6; }
+    .note-box.abgelehnt { color: var(--fog); }
+    .contact { display: grid; gap: .6rem; border-top: 1px dashed var(--line); padding-top: .7rem; }
+    .contact-label { font-size: .6rem; letter-spacing: .18em; color: #8fc7a6; }
+    .contact-value { font-size: 1.1rem; color: var(--text); overflow-wrap: anywhere; user-select: all; }
     #compose-form { position: relative; }
     .close-x { position: absolute; top: -0.4rem; right: -0.4rem; width: 2.4rem; height: 2.4rem; background: none;
       border: 1px solid transparent; color: var(--fog); font: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
@@ -443,6 +477,7 @@
   <footer>
     <div>UNGESAGT // 0711</div>
     <div class="footer-links">
+      <button type="button" class="link-btn" id="open-mailbox">BRIEFKASTEN</button>
       <button type="button" class="link-btn" id="open-feedback">FEEDBACK</button>
       <a href="admin.html">ADMIN</a>
       <a href="datenschutz.html">DATENSCHUTZ</a>
@@ -514,12 +549,22 @@
 
       <div class="field">STIMMUNG
         <div class="colors" id="colors" role="radiogroup" aria-label="Stimmungsfarbe"></div>
+        <input type="color" id="f-color" class="color-native" value="#d98cff" tabindex="-1" aria-hidden="true">
+        <span class="hint" id="color-hint"></span>
       </div>
 
       <label class="field">NACHRICHT
         <textarea id="f-text" maxlength="600" required placeholder="Was du nie gesagt hast ..."></textarea>
         <span class="counter" id="f-count">0 / 600</span>
       </label>
+
+      <div class="reply-box">
+        <label class="check"><input type="checkbox" id="f-replies" checked> „DAS BIN ICH“ ERLAUBEN</label>
+        <p class="hint">Fühlt sich jemand gemeint, kann die Person sich melden. Du bekommst dafür einen privaten Link und entscheidest selbst, ob es die richtige Person ist. Kontaktdaten seht ihr erst, wenn ihr beide zustimmt.</p>
+        <label class="field" id="question-field"><span>KONTROLLFRAGE <span class="optional">· FREIWILLIG</span></span>
+          <input type="text" id="f-question" maxlength="120" placeholder="Was weiß nur die richtige Person? z. B. Was hatte ich in der Hand?">
+        </label>
+      </div>
 
       <p class="hint">Keine Telefonnummern, Links oder Beleidigungen. Saubere Nachrichten erscheinen sofort, alle anderen erst nach einer Prüfung.</p>
 
@@ -532,6 +577,53 @@
         <button type="submit" class="btn" id="submit-compose">Absenden</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- "Das bin ich" -->
+  <dialog id="claim" aria-labelledby="claim-title">
+    <form class="form" id="claim-form" novalidate>
+      <button type="button" class="close-x" id="close-claim" aria-label="Schließen">&times;</button>
+      <h2 id="claim-title">Das bin ich</h2>
+      <div id="claim-card"></div>
+      <label class="field" id="claim-q-field"><span id="claim-q"></span>
+        <input type="text" id="c-answer" maxlength="120" placeholder="Deine Antwort">
+      </label>
+      <label class="field">WORAN ERKENNT MAN DICH?
+        <textarea id="c-note" maxlength="300" placeholder="z. B. Ich hatte den grünen Rucksack und bin am Charlottenplatz ausgestiegen."></textarea>
+        <span class="counter" id="c-count">0 / 300</span>
+      </label>
+      <p class="hint">Noch keine Kontaktdaten. Die tauscht ihr erst, wenn die Person bestätigt hat, dass du gemeint bist. Deine Antwort ist nicht öffentlich.</p>
+      <label class="hp" aria-hidden="true">Website <input type="text" id="c-website" tabindex="-1" autocomplete="off"></label>
+      <div class="form-msg" id="claim-msg" aria-live="polite"></div>
+      <div class="form-actions">
+        <button type="button" class="link-btn" id="cancel-claim">ABBRECHEN</button>
+        <button type="submit" class="btn" id="submit-claim">Absenden</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Schlüssel-Link nach dem Absenden -->
+  <dialog id="keybox" aria-labelledby="keybox-title">
+    <div class="form">
+      <button type="button" class="close-x" id="close-keybox" aria-label="Schließen">&times;</button>
+      <h2 id="keybox-title">Dein Schlüssel</h2>
+      <p class="lead" id="keybox-lead"></p>
+      <input type="text" id="keybox-link" class="key-link" readonly aria-label="Dein privater Link">
+      <div class="form-actions">
+        <button type="button" class="link-btn" id="keybox-share">TEILEN / SICHERN</button>
+        <button type="button" class="btn" id="keybox-copy">Link kopieren</button>
+      </div>
+      <p class="hint">Wer diesen Link hat, kann deinen Briefkasten öffnen. Gib ihn niemandem. Auf diesem Gerät findest du ihn auch unten unter „Briefkasten“.</p>
+    </div>
+  </dialog>
+
+  <!-- Briefkasten -->
+  <dialog id="mailbox" aria-labelledby="mailbox-title">
+    <div class="form">
+      <button type="button" class="close-x" id="close-mailbox" aria-label="Schließen">&times;</button>
+      <h2 id="mailbox-title">Briefkasten</h2>
+      <div id="mailbox-body"></div>
+    </div>
   </dialog>
 
   <script>
@@ -660,7 +752,7 @@
       return;
     }
     try {
-      messages = await sb('/rest/v1/messages?select=id,recipient,location,lat,lng,category,color,text,created_at,published_at&order=published_at.desc.nullslast,created_at.desc&limit=1000');
+      messages = await sb('/rest/v1/messages?select=id,recipient,location,lat,lng,category,color,text,created_at,published_at,replies_open,question&order=published_at.desc.nullslast,created_at.desc&limit=1000');
       $('source-badge').textContent = 'LIVE // ARCHIV VERBUNDEN';
       $('source-badge').className = '';
     } catch (err) {
@@ -679,11 +771,13 @@
     }
     // Die Datenbank prüft auf Schimpfwörter, Telefonnummern usw.
     // Antwort: 'published' (sofort sichtbar) oder 'review' (wartet auf Freigabe)
-    return await sb('/rest/v1/rpc/submit_message', {
+    // Mit "Das bin ich" kommt zusätzlich ein privater Schlüssel zurück: { status, key }
+    return await sb('/rest/v1/rpc/submit_message2', {
       method: 'POST',
       body: JSON.stringify({
         p_recipient: msg.recipient, p_location: msg.location || null, p_lat: msg.lat ?? null, p_lng: msg.lng ?? null,
-        p_category: msg.category, p_color: msg.color, p_text: msg.text
+        p_category: msg.category, p_color: msg.color, p_text: msg.text,
+        p_replies: msg.replies, p_question: msg.question || null
       })
     });
   }
@@ -692,7 +786,15 @@
   // 4. HILFSFUNKTIONEN
   // =====================================================================
   const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const safeColor = (c) => { c = (c || '').toLowerCase(); c = LEGACY_COLORS[c] || c; return MOOD_COLORS.includes(c) ? c : MOOD_COLORS[0]; };
+  // Jede gültige Farbe ist erlaubt (6 Stimmungen oder eine eigene)
+  const safeColor = (c) => { c = (c || '').toLowerCase(); c = LEGACY_COLORS[c] || c; return /^#[0-9a-f]{6}$/.test(c) ? c : MOOD_COLORS[0]; };
+  // Eigene Farben so weit aufhellen, dass sie auf Schwarz noch leuchten
+  function legible(hex) {
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const lum = () => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    while (lum() < 0.45) { r += (255 - r) * 0.12; g += (255 - g) * 0.12; b += (255 - b) * 0.12; }
+    return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  }
   const placeKey = (m) => norm(m.location).trim();
 
   function formatDate(iso) {
@@ -751,7 +853,7 @@
     }
   }
 
-  function buildCard(m) {
+  function buildCard(m, opts = {}) {
     const card = el('article', 'msg');
     card.style.setProperty('--mood', safeColor(m.color));
     const head = el('div', 'msg-head');
@@ -764,13 +866,25 @@
       head.append(loc);
     }
     const foot = el('div', 'msg-foot');
-    const share = el('button', 'share-btn', 'STORY TEILEN');
-    share.type = 'button';
-    share.title = 'Als Instagram-Story speichern';
-    share.addEventListener('click', (e) => { e.stopPropagation(); shareImage(m); });
-    share.addEventListener('keydown', (e) => e.stopPropagation());
-    foot.append(el('span', null, 'VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at)), share);
-    card.append(el('span', 'tag', m.category), head, el('div', 'bubble', m.text), foot);
+    foot.append(el('span', null, (m.published_at ? 'VERÖFFENTLICHT ' : 'GESCHRIEBEN ') + formatDate(m.published_at || m.created_at)));
+    card.append(el('span', 'tag', m.category), head, el('div', 'bubble', m.text));
+    if (!opts.plain) {
+      const share = el('button', 'share-btn', 'STORY TEILEN');
+      share.type = 'button';
+      share.title = 'Als Instagram-Story speichern';
+      share.addEventListener('click', (e) => { e.stopPropagation(); shareImage(m); });
+      share.addEventListener('keydown', (e) => e.stopPropagation());
+      foot.append(share);
+      if (m.replies_open) {
+        const claim = el('button', 'claim-btn', 'DAS BIN ICH');
+        claim.type = 'button';
+        claim.title = 'Du glaubst, du bist gemeint? Melde dich.';
+        claim.addEventListener('click', (e) => { e.stopPropagation(); openClaim(m); });
+        claim.addEventListener('keydown', (e) => e.stopPropagation());
+        card.append(claim);
+      }
+    }
+    card.append(foot);
     return card;
   }
 
@@ -1106,6 +1220,28 @@
       label.append(input, dot);
       $('colors').append(label);
     });
+
+    // Eigene Farbe über das Farbfeld des Geräts
+    const custom = el('label', 'custom');
+    custom.title = 'Eigene Farbe';
+    const radio = el('input');
+    radio.type = 'radio'; radio.name = 'mood'; radio.value = ''; radio.id = 'mood-custom';
+    radio.setAttribute('aria-label', 'Eigene Farbe wählen');
+    const dot = el('span');
+    custom.append(radio, dot);
+    $('colors').append(custom);
+    const picker = $('f-color');
+    custom.addEventListener('click', (e) => {
+      if (e.target !== radio) return;   // ein Klick aufs Label kommt hier zweimal an
+      try { picker.showPicker ? picker.showPicker() : picker.click(); } catch (err) { picker.click(); }
+    });
+    picker.addEventListener('input', () => {
+      const c = legible(picker.value.toLowerCase());
+      radio.value = c; radio.checked = true;
+      custom.classList.add('set');
+      dot.style.setProperty('--c', c);
+      $('color-hint').textContent = c === picker.value.toLowerCase() ? '' : 'Etwas aufgehellt, damit sie auf Schwarz leuchtet.';
+    });
   }
 
   function setPickedPlace(latlng) {
@@ -1132,6 +1268,10 @@
     $('place-hint').classList.remove('picked');
     $('form-msg').textContent = '';
     $('f-count').textContent = '0 / 600';
+    $('question-field').hidden = false;
+    $('color-hint').textContent = '';
+    $('mood-custom').value = '';
+    $('mood-custom').closest('label').classList.remove('set');
     picked = null;
     if (pickMarker) { pickMarker.remove(); pickMarker = null; }
   }
@@ -1140,6 +1280,7 @@
     $('custom-place-field').hidden = e.target.value !== CUSTOM;
   });
   $('f-text').addEventListener('input', (e) => { $('f-count').textContent = `${e.target.value.length} / 600`; });
+  $('f-replies').addEventListener('change', (e) => { $('question-field').hidden = !e.target.checked; });
 
   let composeOpenedAt = 0;
   $('open-compose').addEventListener('click', () => {
@@ -1184,6 +1325,8 @@
     const text = $('f-text').value.trim();
     const color = safeColor(new FormData(e.target).get('mood'));
     const spotVal = $('f-spot').value;
+    const replies = $('f-replies').checked;
+    const question = replies ? $('f-question').value.trim() : '';
 
     let location, lat, lng;
     if (spotVal && spotVal !== CUSTOM) {
@@ -1208,17 +1351,24 @@
     $('submit-compose').disabled = true;
     formMsg.textContent = 'WIRD ZUGESTELLT ...';
     try {
-      const result = await saveMessage({ recipient, location, lat, lng, category, color, text });
+      const result = await saveMessage({ recipient, location, lat, lng, category, color, text, replies, question });
       closeCompose();
       if (result === 'local') {
         $('source-badge').textContent = 'TESTMODUS // NACHRICHT NUR LOKAL ANGEZEIGT';
         refresh();
-      } else if (result === 'published') {
-        await loadMessages();
-        refresh();
-        $('source-badge').textContent = 'ZUGESTELLT // JETZT IM ARCHIV';
       } else {
-        $('source-badge').textContent = 'ZUGESTELLT // WIRD ERST GEPRÜFT';
+        if (result.status === 'published') {
+          await loadMessages();
+          refresh();
+          $('source-badge').textContent = 'ZUGESTELLT // JETZT IM ARCHIV';
+        } else {
+          $('source-badge').textContent = 'ZUGESTELLT // WIRD ERST GEPRÜFT';
+        }
+        if (result.key) {
+          storeKey(result.key, recipient);
+          showKey(result.key, (result.status === 'review' ? 'Deine Nachricht wird erst geprüft. ' : '') +
+            'Über diesen Link siehst du, ob sich jemand meldet. Speicher ihn dir, zum Beispiel in deinen Notizen. Ohne ihn kommst du nicht an die Antworten.');
+        }
       }
     } catch (err) {
       console.error(err);
@@ -1233,6 +1383,295 @@
       $('submit-compose').disabled = false;
     }
   });
+
+  // =====================================================================
+  // 8b. „DAS BIN ICH“ UND BRIEFKASTEN
+  // =====================================================================
+  // Wer schreibt, bekommt einen privaten Schlüssel (o…), wer sich meldet, ebenfalls (f…).
+  // Die Datenbank speichert nur den Hash. Der Link lautet ungesagt0711.de/#brief=SCHLÜSSEL;
+  // alles nach # wird nie an einen Server geschickt. Auf dem Gerät merkt sich die Seite
+  // die Schlüssel in localStorage, damit man sie unter „Briefkasten“ wiederfindet.
+  const KEY_STORE = 'ungesagt_keys';
+  const KEY_RE = /^[of][0-9a-f]{64}$/;
+  const keyLink = (k) => location.origin + location.pathname + '#brief=' + k;
+  const rpc = (fn, body) => sb('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(body) });
+
+  function storedKeys() {
+    try {
+      const list = JSON.parse(localStorage.getItem(KEY_STORE) || '[]');
+      return Array.isArray(list) ? list.filter(x => x && KEY_RE.test(x.k)) : [];
+    } catch (e) { return []; }
+  }
+  function storeKey(k, label) {
+    try {
+      const list = storedKeys();
+      const old = list.find(x => x.k === k);
+      if (old) { if (label) old.r = label; }
+      else list.unshift({ k, r: label || '', at: new Date().toISOString() });
+      localStorage.setItem(KEY_STORE, JSON.stringify(list.slice(0, 30)));
+    } catch (e) { /* privater Modus: dann eben nur der Link */ }
+  }
+  function forgetKey(k) {
+    try { localStorage.setItem(KEY_STORE, JSON.stringify(storedKeys().filter(x => x.k !== k))); } catch (e) {}
+  }
+
+  function button(cls, text, fn) {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function formatDay(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' }).toUpperCase();
+  }
+
+  // ---------- Schlüssel anzeigen ----------
+  function showKey(k, lead) {
+    $('keybox-lead').textContent = lead;
+    $('keybox-link').value = keyLink(k);
+    $('keybox-copy').textContent = 'Link kopieren';
+    $('keybox').showModal();
+  }
+  $('keybox-copy').addEventListener('click', async () => {
+    const input = $('keybox-link');
+    try { await navigator.clipboard.writeText(input.value); }
+    catch (e) { input.select(); document.execCommand('copy'); }
+    $('keybox-copy').textContent = 'Kopiert';
+  });
+  $('keybox-share').hidden = !navigator.share;
+  $('keybox-share').addEventListener('click', async () => {
+    try { await navigator.share({ title: 'Ungesagt 0711 · Mein Briefkasten', url: $('keybox-link').value }); } catch (e) {}
+  });
+  $('keybox-link').addEventListener('focus', (e) => e.target.select());
+  $('close-keybox').addEventListener('click', () => $('keybox').close());
+
+  // ---------- „Das bin ich“ ----------
+  let claimTarget = null;
+  let claimOpenedAt = 0;
+  function openClaim(m) {
+    claimTarget = m;
+    $('claim-form').reset();
+    $('c-count').textContent = '0 / 300';
+    $('claim-msg').textContent = '';
+    $('submit-claim').disabled = false;
+    $('claim-card').replaceChildren(buildCard(m, { plain: true }));
+    $('claim-q-field').hidden = !m.question;
+    $('claim-q').textContent = m.question ? 'KONTROLLFRAGE: ' + m.question : '';
+    claimOpenedAt = Date.now();
+    $('claim').showModal();
+  }
+  const closeClaim = () => $('claim').close();
+  $('close-claim').addEventListener('click', closeClaim);
+  $('cancel-claim').addEventListener('click', closeClaim);
+  $('c-note').addEventListener('input', (e) => { $('c-count').textContent = `${e.target.value.length} / 300`; });
+
+  $('claim-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const m = claimTarget;
+    const msg = $('claim-msg');
+    if (!m) return;
+    const answer = $('c-answer').value.trim();
+    const note = $('c-note').value.trim();
+    if (m.question && !answer) { msg.textContent = 'Beantworte bitte zuerst die Frage.'; return; }
+    if (!note) { msg.textContent = 'Schreib kurz, woran man dich erkennt.'; return; }
+    if ($('c-website').value || Date.now() - claimOpenedAt < 3000) { closeClaim(); return; }
+    if (!backendReady || typeof m.id !== 'number') { msg.textContent = 'Im Testmodus wird nichts gesendet.'; return; }
+    $('submit-claim').disabled = true;
+    msg.textContent = 'WIRD ZUGESTELLT ...';
+    try {
+      const r = await rpc('claim_message', { p_message_id: m.id, p_answer: answer || null, p_note: note });
+      storeKey(r.key, m.recipient);
+      closeClaim();
+      showKey(r.key, 'Deine Antwort ist angekommen. Über diesen Link siehst du, ob die Person bestätigt, dass du gemeint bist. Speicher ihn dir, zum Beispiel in deinen Notizen.');
+    } catch (err) {
+      const s = String(err);
+      msg.textContent =
+        s.includes('answer_missing') ? 'Beantworte bitte zuerst die Frage.' :
+        s.includes('flagged')        ? 'Bitte keine Kontaktdaten, Links, @-Namen oder Beleidigungen. Kontakte tauscht ihr später.' :
+        s.includes('not_found')      ? 'Diese Nachricht nimmt gerade keine Antworten an.' :
+        s.includes('full')           ? 'Bei dieser Nachricht warten schon viele Antworten. Versuch es später noch mal.' :
+        s.includes('rate_limited')   ? 'Du hast gerade schon einiges geschickt. Warte ein paar Minuten.' :
+        s.includes('duplicate')      ? 'Genau diese Antwort ist schon angekommen.' :
+        s.includes('busy')           ? 'Gerade ist hier sehr viel los. Versuch es später noch mal.' :
+                                       'Das hat nicht geklappt. Versuch es gleich noch mal.';
+      $('submit-claim').disabled = false;
+    }
+  });
+
+  // ---------- Briefkasten ----------
+  let mailboxKey = null;
+  function openMailbox(k) {
+    mailboxKey = k || null;
+    if (!$('mailbox').open) $('mailbox').showModal();
+    renderMailbox();
+  }
+  $('open-mailbox').addEventListener('click', () => openMailbox(null));
+  $('close-mailbox').addEventListener('click', () => $('mailbox').close());
+  const backBtn = () => button('link-btn', '← ALLE BRIEFKÄSTEN', () => { mailboxKey = null; renderMailbox(); });
+
+  async function renderMailbox() {
+    const body = $('mailbox-body');
+    body.replaceChildren();
+    if (!mailboxKey) { renderKeyList(body); return; }
+    if (!backendReady) { body.append(el('p', 'lead', 'Im Testmodus gibt es keinen Briefkasten.'), backBtn()); return; }
+    body.append(el('p', 'hint', 'WIRD GEÖFFNET ...'));
+    const key = mailboxKey;
+    let data;
+    try {
+      data = await rpc(key[0] === 'o' ? 'owner_view' : 'finder_view', { p_key: key });
+    } catch (err) {
+      if (key !== mailboxKey) return;
+      body.replaceChildren();
+      const gone = String(err).includes('not_found');
+      body.append(el('p', 'lead', gone
+        ? 'Zu diesem Link gibt es nichts mehr. Vielleicht wurde die Nachricht gelöscht, oder die Antwort ist älter als 60 Tage.'
+        : 'Der Briefkasten ist gerade nicht erreichbar. Versuch es gleich noch mal.'));
+      const row = el('div', 'form-actions');
+      row.append(backBtn());
+      if (gone) row.append(button('link-btn', 'VON DIESEM GERÄT ENTFERNEN', () => { forgetKey(key); mailboxKey = null; renderMailbox(); }));
+      body.append(row);
+      return;
+    }
+    if (key !== mailboxKey) return;
+    storeKey(key, data.message && data.message.recipient);
+    body.replaceChildren();
+    if (data.message) body.append(buildCard(data.message, { plain: true }));
+    if (key[0] === 'o') renderOwner(body, data); else renderFinder(body, data);
+    const row = el('div', 'form-actions');
+    row.append(backBtn(), button('btn', 'Aktualisieren', renderMailbox));
+    body.append(row);
+  }
+
+  function renderKeyList(body) {
+    const list = storedKeys();
+    body.append(el('p', 'lead', list.length
+      ? 'Deine Briefkästen auf diesem Gerät:'
+      : 'Auf diesem Gerät ist noch kein Briefkasten gespeichert. Du bekommst einen, wenn du eine Nachricht schreibst oder bei einer Nachricht „Das bin ich“ drückst.'));
+    for (const x of list) {
+      const b = button('key-item', null, () => { mailboxKey = x.k; renderMailbox(); });
+      b.append(el('span', 'key-to', 'AN: ' + (x.r || '…')), el('span', 'key-kind', x.k[0] === 'o' ? 'MEINE NACHRICHT' : 'MEINE ANTWORT'));
+      body.append(b);
+    }
+    const field = el('label', 'field', 'LINK VON EINEM ANDEREN GERÄT EINFÜGEN');
+    const input = el('input');
+    input.type = 'text';
+    input.placeholder = 'https://ungesagt0711.de/#brief=…';
+    field.append(input);
+    const msg = el('div', 'form-msg');
+    const open = () => {
+      const m = input.value.trim().match(/([of][0-9a-f]{64})/);
+      if (!m) { msg.textContent = 'Das ist kein gültiger Briefkasten-Link.'; return; }
+      mailboxKey = m[1];
+      renderMailbox();
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); } });
+    const row = el('div', 'form-actions');
+    row.append(el('span'), button('btn', 'Öffnen', open));
+    body.append(field, msg, row);
+  }
+
+  const OWNER_STATUS = { offen: 'WARTET AUF DICH', bestaetigt: 'BESTÄTIGT', abgelehnt: 'ABGELEHNT' };
+
+  function renderOwner(body, data) {
+    const m = data.message || {};
+    if (!m.approved) body.append(el('p', 'note-box', 'Deine Nachricht wird noch geprüft und ist noch nicht öffentlich.'));
+    if (m.question) body.append(el('p', 'hint', 'DEINE KONTROLLFRAGE: ' + m.question));
+    const claims = data.claims || [];
+    body.append(el('h3', 'mb-h', claims.length === 0 ? 'NOCH KEINE MELDUNG' : claims.length === 1 ? '1 MELDUNG' : claims.length + ' MELDUNGEN'));
+    if (!claims.length) body.append(el('p', 'hint', 'Noch hat sich niemand gemeldet. Schau ab und zu wieder rein.'));
+    for (const c of claims) {
+      const box = el('div', 'claim ' + c.status);
+      box.append(el('div', 'claim-meta', formatDay(c.created_at) + ' · ' + (OWNER_STATUS[c.status] || '')));
+      if (c.answer) {
+        const a = el('p', 'claim-answer');
+        a.append(el('b', null, 'ANTWORT AUF DEINE FRAGE: '), document.createTextNode(c.answer));
+        box.append(a);
+      }
+      box.append(el('p', 'claim-note', c.note));
+      if (c.status === 'offen') {
+        const row = el('div', 'form-actions');
+        row.append(button('link-btn', 'PASST NICHT', () => decide(c.id, 'abgelehnt')), button('btn', 'Das ist die Person', () => decide(c.id, 'bestaetigt')));
+        box.append(row);
+      } else if (c.status === 'bestaetigt') {
+        box.append(contactBlock(c, (v) => rpc('owner_share', { p_key: mailboxKey, p_claim_id: c.id, p_contact: v })));
+      } else {
+        box.append(button('link-btn', 'DOCH BESTÄTIGEN', () => decide(c.id, 'bestaetigt')));
+      }
+      body.append(box);
+    }
+  }
+
+  async function decide(id, status) {
+    if (status === 'abgelehnt' && !confirm('Diese Meldung ablehnen? Die Person sieht dann, dass sie nicht gemeint ist.')) return;
+    try { await rpc('owner_decide', { p_key: mailboxKey, p_claim_id: id, p_status: status }); }
+    catch (e) { alert('Das hat nicht geklappt. Versuch es gleich noch mal.'); }
+    renderMailbox();
+  }
+
+  function renderFinder(body, data) {
+    const c = data.claim || {};
+    const q = data.message && data.message.question;
+    const lead = {
+      offen: 'Deine Antwort ist angekommen. Die Person entscheidet, ob du gemeint bist.',
+      bestaetigt: 'Die Person hat bestätigt: Du bist gemeint.',
+      abgelehnt: 'Die Person meint leider jemand anderen.'
+    }[c.status] || '';
+    body.append(el('p', 'note-box ' + (c.status || ''), lead));
+    const box = el('div', 'claim ' + (c.status || ''));
+    box.append(el('div', 'claim-meta', 'DEINE ANTWORT · ' + formatDay(c.created_at)));
+    if (c.answer) {
+      const a = el('p', 'claim-answer');
+      a.append(el('b', null, (q ? 'AUF „' + q + '“: ' : 'DEINE ANTWORT: ')), document.createTextNode(c.answer));
+      box.append(a);
+    }
+    box.append(el('p', 'claim-note', c.note));
+    if (c.status === 'bestaetigt') box.append(contactBlock(c, (v) => rpc('finder_share', { p_key: mailboxKey, p_contact: v })));
+    body.append(box);
+  }
+
+  // Kontakt freigeben: sichtbar erst, wenn beide Seiten freigegeben haben
+  function contactBlock(c, save) {
+    const wrap = el('div', 'contact');
+    if (c.their_contact) {
+      wrap.append(el('p', 'contact-label', 'IHR HABT BEIDE FREIGEGEBEN. KONTAKT DER ANDEREN PERSON:'),
+                  el('p', 'contact-value', c.their_contact),
+                  el('p', 'hint', 'Dein freigegebener Kontakt: ' + c.my_contact));
+      return wrap;
+    }
+    if (c.my_contact) {
+      wrap.append(el('p', 'hint', 'Dein Kontakt ist freigegeben: ' + c.my_contact + '. Die andere Person sieht ihn erst, wenn sie ihren auch freigibt.'),
+                  button('link-btn', 'ZURÜCKZIEHEN', async () => { try { await save(null); } catch (e) {} renderMailbox(); }));
+      return wrap;
+    }
+    if (c.they_shared) wrap.append(el('p', 'hint picked', 'Die andere Person hat ihren Kontakt schon freigegeben. Gib deinen frei, dann seht ihr beide.'));
+    const field = el('label', 'field', 'DEIN KONTAKT');
+    const input = el('input');
+    input.type = 'text';
+    input.maxLength = 100;
+    input.placeholder = 'z. B. Insta-Name oder Nummer';
+    field.append(input);
+    const msg = el('div', 'form-msg');
+    const row = el('div', 'form-actions');
+    row.append(el('span', 'hint', 'Erst sichtbar, wenn ihr beide freigegeben habt.'), button('btn', 'Freigeben', async () => {
+      const v = input.value.trim();
+      if (!v) { msg.textContent = 'Das Feld ist noch leer.'; return; }
+      try { await save(v); renderMailbox(); }
+      catch (e) { msg.textContent = 'Das hat nicht geklappt. Versuch es gleich noch mal.'; }
+    }));
+    wrap.append(field, msg, row);
+    return wrap;
+  }
+
+  // Link mit #brief=… geöffnet: Schlüssel merken, aus der Adresszeile nehmen, Briefkasten öffnen
+  function checkHash() {
+    const m = location.hash.match(/^#brief=([of][0-9a-f]{64})$/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    storeKey(m[1]);
+    openMailbox(m[1]);
+  }
+  window.addEventListener('hashchange', checkHash);
 
   // =====================================================================
   // 9. UHR & START
@@ -1283,6 +1722,7 @@
     // Zählt nur den Aufruf (eine Zahl pro Tag). Keine IP, kein Cookie.
     if (backendReady) sb('/rest/v1/rpc/count_view', { method: 'POST', body: '{}' }).catch(() => {});
     buildForm();
+    checkHash();
     initMap();
     await loadMessages();
     refresh();

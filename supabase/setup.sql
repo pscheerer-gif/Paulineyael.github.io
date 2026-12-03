@@ -223,3 +223,209 @@ create trigger messages_published_at before insert or update on public.messages 
 
 -- Ort ist freiwillig: Nachrichten ohne Ort haben keinen Punkt auf der Karte
 alter table public.messages alter column location drop not null, alter column lat drop not null, alter column lng drop not null;
+
+-- =====================================================================
+-- "Das bin ich": Antworten auf eine Nachricht (Dezember 2026)
+-- =====================================================================
+-- Wer schreibt, kann Antworten erlauben und eine Kontrollfrage stellen.
+-- Danach bekommt er einen privaten Schlüssel-Link (nur der Hash wird gespeichert).
+-- Wer sich gemeint fühlt, drückt "Das bin ich", beantwortet die Frage und bekommt
+-- einen eigenen Schlüssel-Link. Der Verfasser bestätigt oder lehnt ab.
+-- Kontaktdaten sieht jede Seite erst, wenn beide ihren Kontakt freigegeben haben.
+-- Antworten werden 60 Tage nach der letzten Änderung gelöscht.
+alter table public.messages add column if not exists replies_open boolean not null default false;
+alter table public.messages add column if not exists question text check (question is null or char_length(question) between 1 and 120);
+
+create table if not exists public.message_keys (message_id bigint primary key references public.messages(id) on delete cascade, key_hash text not null unique);
+alter table public.message_keys enable row level security;
+revoke all on public.message_keys from anon, authenticated;
+
+create table if not exists public.claims (
+  id bigint generated always as identity primary key,
+  message_id bigint not null references public.messages(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  key_hash text not null unique,
+  answer text check (answer is null or char_length(answer) between 1 and 120),
+  note text not null check (char_length(note) between 1 and 300),
+  status text not null default 'offen' check (status in ('offen', 'bestaetigt', 'abgelehnt')),
+  owner_contact text check (owner_contact is null or char_length(owner_contact) between 1 and 100),
+  finder_contact text check (finder_contact is null or char_length(finder_contact) between 1 and 100)
+);
+create index if not exists claims_message_idx on public.claims (message_id);
+alter table public.claims enable row level security;
+revoke all on public.claims from anon, authenticated;
+
+create or replace function public.new_key() returns text language sql volatile set search_path = '' as $$
+  select replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+$$;
+create or replace function public.key_hash(k text) returns text language sql immutable set search_path = '' as $$
+  select encode(sha256(convert_to(coalesce(k, ''), 'UTF8')), 'hex');
+$$;
+
+-- Spam-Schutz wie bei submit_message, als eigene Funktion
+create or replace function public.guard_rate(p_hash text) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_headers json;
+  v_ip text;
+  v_salt text;
+  v_fp text;
+begin
+  delete from public.submit_log where created_at < now() - interval '1 day';
+  v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  v_ip := coalesce(v_headers ->> 'cf-connecting-ip', v_headers ->> 'x-real-ip', trim(split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1)));
+  select value into v_salt from public.app_secrets where key = 'rate_salt';
+  v_fp := case when coalesce(v_ip, '') = '' then 'unknown' else encode(sha256(convert_to(v_ip || v_salt, 'UTF8')), 'hex') end;
+  if (select count(*) from public.submit_log where created_at > now() - interval '1 hour') >= 100 then
+    raise exception 'busy';
+  end if;
+  if v_fp <> 'unknown' and (select count(*) from public.submit_log where fingerprint = v_fp and created_at > now() - interval '10 minutes') >= 3 then
+    raise exception 'rate_limited';
+  end if;
+  if v_fp <> 'unknown' and (select count(*) from public.submit_log where fingerprint = v_fp) >= 10 then
+    raise exception 'rate_limited';
+  end if;
+  if exists (select 1 from public.submit_log where text_hash = p_hash) then
+    raise exception 'duplicate';
+  end if;
+  insert into public.submit_log (fingerprint, text_hash) values (v_fp, p_hash);
+end;
+$$;
+
+-- Neue Nachricht, mit Antworten. Antwort: {"status": "published" | "review", "key": "o..." | null}
+create or replace function public.submit_message2(p_recipient text, p_location text, p_lat double precision, p_lng double precision, p_category text, p_color text, p_text text, p_replies boolean, p_question text) returns json language plpgsql security definer set search_path = '' as $$
+declare
+  v_q text := nullif(trim(coalesce(p_question, '')), '');
+  v_replies boolean := coalesce(p_replies, false);
+  v_flagged boolean;
+  v_id bigint;
+  v_key text;
+begin
+  if (p_lat is null) <> (p_lng is null) or (p_lat is not null and (p_lat not between 48.69 and 48.87 or p_lng not between 9.03 and 9.32)) then
+    raise exception 'outside_stuttgart';
+  end if;
+  if not v_replies then v_q := null; end if;
+  perform public.guard_rate(encode(sha256(convert_to(public.normalize_text(p_text), 'UTF8')), 'hex'));
+  v_flagged := public.is_flagged(coalesce(p_recipient, '') || ' ' || coalesce(p_location, '') || ' ' || coalesce(p_text, '') || ' ' || coalesce(v_q, ''));
+  insert into public.messages (recipient, location, lat, lng, category, color, text, approved, replies_open, question)
+    values (trim(p_recipient), nullif(trim(coalesce(p_location, '')), ''), p_lat, p_lng, p_category, p_color, trim(p_text), not v_flagged, v_replies, v_q)
+    returning id into v_id;
+  if v_replies then
+    v_key := 'o' || public.new_key();
+    insert into public.message_keys (message_id, key_hash) values (v_id, public.key_hash(v_key));
+  end if;
+  return json_build_object('status', case when v_flagged then 'review' else 'published' end, 'key', v_key);
+end;
+$$;
+
+-- "Das bin ich". Antwort: {"key": "f..."}
+-- Fehler: not_found, answer_missing, invalid, flagged, full, rate_limited, duplicate, busy
+create or replace function public.claim_message(p_message_id bigint, p_answer text, p_note text) returns json language plpgsql security definer set search_path = '' as $$
+declare
+  v_q text;
+  v_ans text := nullif(trim(coalesce(p_answer, '')), '');
+  v_note text := trim(coalesce(p_note, ''));
+  v_key text;
+begin
+  delete from public.claims where updated_at < now() - interval '60 days';
+  select question into v_q from public.messages where id = p_message_id and approved and replies_open;
+  if not found then raise exception 'not_found'; end if;
+  if v_q is not null and v_ans is null then raise exception 'answer_missing'; end if;
+  if char_length(v_note) not between 1 and 300 or char_length(coalesce(v_ans, '')) > 120 then raise exception 'invalid'; end if;
+  if public.is_flagged(coalesce(v_ans, '') || ' ' || v_note) then raise exception 'flagged'; end if;
+  if (select count(*) from public.claims where message_id = p_message_id and status = 'offen') >= 20 then raise exception 'full'; end if;
+  perform public.guard_rate('claim:' || encode(sha256(convert_to(p_message_id::text || ':' || public.normalize_text(v_note), 'UTF8')), 'hex'));
+  v_key := 'f' || public.new_key();
+  insert into public.claims (message_id, key_hash, answer, note) values (p_message_id, public.key_hash(v_key), v_ans, v_note);
+  return json_build_object('key', v_key);
+end;
+$$;
+
+-- Ansicht für den Verfasser
+create or replace function public.owner_view(p_key text) returns json language plpgsql security definer set search_path = '' as $$
+declare
+  v_mid bigint;
+begin
+  select message_id into v_mid from public.message_keys where key_hash = public.key_hash(p_key);
+  if not found then raise exception 'not_found'; end if;
+  return json_build_object(
+    'message', (select json_build_object('recipient', m.recipient, 'location', m.location, 'category', m.category, 'color', m.color, 'text', m.text,
+                'question', m.question, 'approved', m.approved, 'created_at', m.created_at, 'published_at', m.published_at)
+                from public.messages m where m.id = v_mid),
+    'claims', coalesce((select json_agg(json_build_object('id', c.id, 'created_at', c.created_at, 'answer', c.answer, 'note', c.note, 'status', c.status,
+                'my_contact', c.owner_contact, 'they_shared', c.finder_contact is not null,
+                'their_contact', case when c.owner_contact is not null and c.finder_contact is not null then c.finder_contact end) order by c.created_at desc)
+                from public.claims c where c.message_id = v_mid), '[]'::json));
+end;
+$$;
+
+-- Verfasser: bestätigen oder ablehnen
+create or replace function public.owner_decide(p_key text, p_claim_id bigint, p_status text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_status not in ('bestaetigt', 'abgelehnt') then raise exception 'invalid'; end if;
+  update public.claims c set status = p_status, updated_at = now(),
+    owner_contact = case when p_status = 'abgelehnt' then null else c.owner_contact end,
+    finder_contact = case when p_status = 'abgelehnt' then null else c.finder_contact end
+  from public.message_keys k
+  where k.key_hash = public.key_hash(p_key) and c.message_id = k.message_id and c.id = p_claim_id;
+  if not found then raise exception 'not_found'; end if;
+end;
+$$;
+
+-- Verfasser: eigenen Kontakt freigeben (leer = zurückziehen)
+create or replace function public.owner_share(p_key text, p_claim_id bigint, p_contact text) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_c text := nullif(trim(coalesce(p_contact, '')), '');
+begin
+  if char_length(coalesce(v_c, '')) > 100 then raise exception 'invalid'; end if;
+  update public.claims c set owner_contact = v_c, updated_at = now()
+  from public.message_keys k
+  where k.key_hash = public.key_hash(p_key) and c.message_id = k.message_id and c.id = p_claim_id and c.status = 'bestaetigt';
+  if not found then raise exception 'not_allowed'; end if;
+end;
+$$;
+
+-- Ansicht für die Person, die "Das bin ich" gedrückt hat
+create or replace function public.finder_view(p_key text) returns json language plpgsql security definer set search_path = '' as $$
+declare
+  v_c public.claims%rowtype;
+begin
+  select * into v_c from public.claims where key_hash = public.key_hash(p_key);
+  if not found then raise exception 'not_found'; end if;
+  return json_build_object(
+    'message', (select json_build_object('recipient', m.recipient, 'location', m.location, 'category', m.category, 'color', m.color, 'text', m.text,
+                'question', m.question, 'published_at', m.published_at, 'created_at', m.created_at) from public.messages m where m.id = v_c.message_id),
+    'claim', json_build_object('created_at', v_c.created_at, 'answer', v_c.answer, 'note', v_c.note, 'status', v_c.status,
+                'my_contact', v_c.finder_contact, 'they_shared', v_c.owner_contact is not null,
+                'their_contact', case when v_c.owner_contact is not null and v_c.finder_contact is not null then v_c.owner_contact end));
+end;
+$$;
+
+-- Person: eigenen Kontakt freigeben (leer = zurückziehen)
+create or replace function public.finder_share(p_key text, p_contact text) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_c text := nullif(trim(coalesce(p_contact, '')), '');
+begin
+  if char_length(coalesce(v_c, '')) > 100 then raise exception 'invalid'; end if;
+  update public.claims set finder_contact = v_c, updated_at = now() where key_hash = public.key_hash(p_key) and status = 'bestaetigt';
+  if not found then raise exception 'not_allowed'; end if;
+end;
+$$;
+
+revoke all on function public.new_key() from public, anon, authenticated;
+revoke all on function public.key_hash(text) from public, anon, authenticated;
+revoke all on function public.guard_rate(text) from public, anon, authenticated;
+revoke all on function public.submit_message2(text, text, double precision, double precision, text, text, text, boolean, text) from public;
+revoke all on function public.claim_message(bigint, text, text) from public;
+revoke all on function public.owner_view(text) from public;
+revoke all on function public.owner_decide(text, bigint, text) from public;
+revoke all on function public.owner_share(text, bigint, text) from public;
+revoke all on function public.finder_view(text) from public;
+revoke all on function public.finder_share(text, text) from public;
+grant execute on function public.submit_message2(text, text, double precision, double precision, text, text, text, boolean, text) to anon;
+grant execute on function public.claim_message(bigint, text, text) to anon;
+grant execute on function public.owner_view(text) to anon;
+grant execute on function public.owner_decide(text, bigint, text) to anon;
+grant execute on function public.owner_share(text, bigint, text) to anon;
+grant execute on function public.finder_view(text) to anon;
+grant execute on function public.finder_share(text, text) to anon;
