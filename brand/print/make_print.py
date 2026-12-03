@@ -1,4 +1,4 @@
-"""Druckvorlagen für Ungesagt 0711: drei A4-Plakate und vier runde Sticker (5 cm).
+"""Druckvorlagen für Ungesagt 0711: drei A4-Plakate und fünf eckige Sticker (5 × 5 cm) mit QR-Code.
 
 Aufruf:  python brand/print/make_print.py <Zielordner>
 Braucht: segno (QR-Code) und Google Chrome (rendert PDF und PNG).
@@ -152,33 +152,69 @@ body{{width:54mm;height:54mm;overflow:hidden;background:{bg};position:relative}}
 .c{{position:absolute;left:4mm;top:4mm;width:46mm;height:46mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}}
 {css}</style></head><body><div class="c">{inner}</div></body></html>'''
 
-s_neu = sticker(f'''
-<div class="label" style="font-size:5.2pt;color:{BERN};letter-spacing:.2em"><span style="display:inline-block;width:1.6mm;height:1.6mm;border-radius:50%;background:{BERN};box-shadow:0 0 1.6mm .5mm rgba(200,138,75,.8);margin-right:1.2mm;vertical-align:.1mm"></span>1 neue Nachricht</div>
-<p class="serif" style="font-style:italic;font-size:15pt;line-height:1.05;color:{SCHRIFT};margin:2.5mm 0 3mm">Vielleicht<br>ist sie für dich.</p>
-<div class="mono" style="font-size:6.2pt;color:{SCHRIFT};letter-spacing:.06em">{URL}</div>''', NACHT)
+# ---------------------------------------------------------------- Sticker 5 × 5 cm, eckig, mit großem QR-Code
+# Druckformat 54 × 54 mm = 50 × 50 mm Endformat plus 2 mm Beschnitt. Alles Wichtige bleibt 4 mm vom Rand weg.
+# Der QR-Code steht in Großbuchstaben (alphanumerischer Modus): weniger Module, also größere Punkte,
+# und er lässt sich auch klein und schräg noch lesen. Bei Domain und https ist die Schreibweise egal.
+def qr_big(dark=TINTE):
+    q = segno.make('HTTPS://UNGESAGT0711.DE', error='m')
+    return q.svg_inline(dark=dark, light=None, scale=10, border=0, omitsize=True)
 
-s_hier = sticker(f'''
-<img src="{L}ungesagt-signet-nacht-transparent.svg" style="width:11mm;margin-bottom:1.5mm">
-<p class="serif" style="font-size:12.5pt;line-height:1.08;color:{SCHRIFT}">Hier ist etwas<br><i>ungesagt</i> geblieben.</p>
-<div class="mono" style="font-size:5.8pt;color:{NEBEL};margin-top:2.5mm;letter-spacing:.06em">{URL}</div>''', NACHT)
+def qr_tile(size, bg='#ece6dc', pad=2.2, radius=2):
+    return (f'<div style="width:{size}mm;height:{size}mm;padding:{pad}mm;background:{bg};border-radius:{radius}mm;flex:none">'
+            f'<div class="qr">{qr_big()}</div></div>')
 
-s_papier = sticker(f'''
-<div class="label" style="font-size:5pt;color:{NEBEL_H}">An:</div>
-<div class="mono" style="font-size:7.2pt;letter-spacing:.12em;color:{TINTE};margin-top:.6mm">DICH.</div>
-<div style="margin:2.5mm 0;max-width:33mm;border:.35mm solid {TINTE};border-radius:3.5mm;padding:2mm 3mm;border-left:.8mm solid {BERN_T}"><p class="serif" style="font-size:10.5pt;line-height:1.1;color:{TINTE}">Ich hab mich nicht getraut.</p></div>
-<div class="mono" style="font-size:5.8pt;color:{BERN_T};letter-spacing:.06em">{URL}</div>''', '#ece6dc')
+GLOW = f'<span style="display:inline-block;width:1.7mm;height:1.7mm;border-radius:50%;background:{BERN};box-shadow:0 0 1.6mm .6mm rgba(200,138,75,.8);vertical-align:.05mm"></span>'
+PAPIER = '#ece6dc'
+HONIG = '#e3a35f'
 
-s_stempel = sticker(f'<img src="{L}ungesagt-stempel-adresse-nacht.svg" style="width:47mm;height:47mm">', NACHT,
-                    '.c{left:3.5mm;top:3.5mm;width:47mm;height:47mm}')
+# 1 · Verpasst?
+s1 = sticker(f'''
+<p class="serif" style="font-style:italic;font-size:17pt;line-height:1;color:{SCHRIFT};margin-bottom:2.2mm">Verpasst?</p>
+{qr_tile(29)}
+<p class="mono" style="font-size:5.6pt;line-height:1.35;color:{SCHRIFT};margin-top:2.2mm">Schreib der Person. Anonym.</p>
+<p class="label" style="font-size:4.4pt;color:{NEBEL};margin-top:.5mm">Nachrichten in Stuttgart</p>''', NACHT)
+
+# 2 · 1 neue Nachricht
+s2 = sticker(f'''
+<div class="label" style="font-size:5.4pt;color:{SCHRIFT};border:.25mm solid {LINIE};background:{FLAECHE};border-radius:4mm;padding:1.1mm 2.6mm;margin-bottom:2.4mm">{GLOW}&nbsp; 1 neue Nachricht</div>
+{qr_tile(29)}
+<p class="serif" style="font-style:italic;font-size:10.5pt;line-height:1.05;color:{SCHRIFT};margin-top:2mm">Vielleicht ist sie für dich.</p>
+<p class="label" style="font-size:4.4pt;color:{NEBEL};margin-top:.8mm">Anonym · Stuttgart</p>''', NACHT)
+
+# 3 · Such deinen Namen (Papier)
+s3 = sticker(f'''
+<p class="serif" style="font-size:15pt;line-height:1;color:{TINTE};margin-bottom:2.2mm">Such deinen <i>Namen.</i></p>
+{qr_tile(29, bg='#ffffff', pad=1.6)}
+<p class="mono" style="font-size:5.2pt;line-height:1.4;color:{TINTE};margin-top:2mm">Nachrichten an Menschen aus Stuttgart,<br>die nie abgeschickt wurden.</p>''', PAPIER)
+
+# 4 · Nicht zugestellt (Sprechblase um den QR-Code)
+bubble_svg = (f'<svg viewBox="0 0 40 40" style="position:absolute;left:0;top:0;width:40mm;height:40mm;overflow:visible">'
+              f'<path d="M6,1 H34 A5,5 0 0 1 39,6 V30 A5,5 0 0 1 34,35 H14 L7.5,39.4 L9,35 H6 A5,5 0 0 1 1,30 V6 A5,5 0 0 1 6,1 Z" '
+              f'fill="{PAPIER}" stroke="none"/></svg>')
+s4 = sticker(f'''
+<p class="label" style="font-size:5pt;color:{NEBEL};margin-bottom:1.6mm">Was du nie gesagt hast</p>
+<div style="position:relative;width:40mm;height:40mm">{bubble_svg}
+  <div class="qr" style="position:absolute;left:5.5mm;top:4.5mm;width:29mm">{qr_big()}</div>
+  <div class="label" style="position:absolute;right:1.6mm;bottom:-.2mm;font-size:4.6pt;color:{BERN};letter-spacing:.14em">nicht zugestellt {GLOW}</div>
+</div>''', NACHT, '.c{justify-content:flex-start;padding-top:.6mm}')
+
+# 5 · Hier hat jemand jemanden verpasst (Honig)
+s5 = sticker(f'''
+<p class="serif" style="font-size:11.5pt;line-height:1.02;color:{TINTE};margin-bottom:1.8mm">Hier hat jemand<br>jemanden <i>verpasst.</i></p>
+{qr_tile(26.5, bg='#ffffff', pad=1.5)}
+<p class="mono" style="font-size:5.4pt;line-height:1.35;color:{TINTE};margin-top:2mm">Vielleicht dich. Lies nach.</p>
+<p class="label" style="font-size:4.4pt;color:#5a3a16;margin-top:.4mm">Anonym · Stuttgart</p>''', HONIG)
 
 JOBS = [
     ('Plakat-1_Gesucht_Abreisszettel', gesucht, '210mm', (794, 1123)),
     ('Plakat-2_Nicht-zugestellt_dunkel', zugestellt, '210mm', (794, 1123)),
     ('Plakat-3_Zum-Ausfuellen', ausfuellen, '210mm', (794, 1123)),
-    ('Sticker-1_Neue-Nachricht', s_neu, '54mm', (204, 204)),
-    ('Sticker-2_Hier-ungesagt', s_hier, '54mm', (204, 204)),
-    ('Sticker-3_An-dich_hell', s_papier, '54mm', (204, 204)),
-    ('Sticker-4_Stempel', s_stempel, '54mm', (204, 204)),
+    ('Sticker-1_Verpasst', s1, '54mm', (204, 204)),
+    ('Sticker-2_Neue-Nachricht', s2, '54mm', (204, 204)),
+    ('Sticker-3_Such-deinen-Namen', s3, '54mm', (204, 204)),
+    ('Sticker-4_Nicht-zugestellt', s4, '54mm', (204, 204)),
+    ('Sticker-5_Hier-verpasst', s5, '54mm', (204, 204)),
 ]
 for name, html, _, (w, h) in JOBS:
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
