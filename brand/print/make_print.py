@@ -3,7 +3,7 @@
 Aufruf:  python brand/print/make_print.py <Zielordner>
 Braucht: segno (QR-Code) und Google Chrome (rendert PDF und PNG).
 """
-import os, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 import segno
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,14 +25,16 @@ def qr(dark, light='transparent', scale=6):
     return q.svg_inline(dark=dark, light=None if light == 'transparent' else light, scale=scale, border=0, omitsize=True)
 
 
-def glow_dot(d, rgb, halo, extra=''):
-    """Glimmender Punkt ohne box-shadow: Ein radialer Verlauf druckt als Vektor-Verlauf.
-    (Unscharfe Schatten werden im PDF zu Bildern mit Transparenz, und manche Drucksoftware zeigt sie als Kasten.)"""
-    r, g, b = rgb
+def glow_dot(d, rgb, halo, extra='', bg=(8, 8, 8)):
+    """Leuchtpunkt als reine Vektorgrafik: deckende Kreise in Abstufungen, ohne Transparenz
+    und ohne Verlauf. So bleibt er im PDF/X-1a scharf und wird nicht gerastert."""
+    mix = lambda t: '#' + ''.join(f'{round(c * t + k * (1 - t)):02x}' for c, k in zip(rgb, bg))
     w = d + 2 * halo
-    core = d / 2
-    return (f'<span style="display:inline-block;width:{w}mm;height:{w}mm;margin:-{halo}mm;border-radius:50%;flex:none;{extra}'
-            f'background:radial-gradient(circle closest-side,rgb({r},{g},{b}) {core / (w / 2) * 100:.1f}%,rgba({r},{g},{b},.55) {core / (w / 2) * 100 + 1:.1f}%,rgba({r},{g},{b},0) 100%)"></span>')
+    r0, steps = d / 2, 24
+    rings = ''.join(f'<circle cx="{w/2:.3f}" cy="{w/2:.3f}" r="{r0 + halo * (1 - i / steps):.3f}" fill="{mix(.6 * (i / steps) ** 1.6)}"/>'
+                    for i in range(steps))
+    return (f'<svg viewBox="0 0 {w:.3f} {w:.3f}" style="display:inline-block;width:{w}mm;height:{w}mm;margin:-{halo}mm;flex:none;{extra}">'
+            f'{rings}<circle cx="{w/2:.3f}" cy="{w/2:.3f}" r="{r0:.3f}" fill="{mix(1)}"/></svg>')
 
 BASE = f'''
 @font-face{{font-family:"Cormorant Garamond";src:url({F}cormorant-garamond-400-normal.woff2)}}
@@ -155,12 +157,18 @@ h1{{margin-top:14mm;font-size:40pt;line-height:1.05;font-style:italic}}
 </div></div>''', '#ffffff')
 
 # ---------------------------------------------------------------- Sticker (rund 50 mm + 2 mm Beschnitt)
+# Sticker: Endformat 50 × 50 mm plus 2,4 mm Beschnitt ringsum = 54,8 × 54,8 mm (Vorgabe von Bizay).
+# Die Gestaltung sitzt in einem 54-mm-Rahmen in der Mitte; .c liegt 2 mm innerhalb der Schnittkante.
+S_BLEED = 2.4
+S_PAGE = 50 + 2 * S_BLEED
 def sticker(inner, bg, css=''):
+    off = S_BLEED - 2
     return f'''<!doctype html><html lang="de"><head><meta charset="utf-8"><style>{BASE}
-@page{{size:54mm 54mm;margin:0}}
-body{{width:54mm;height:54mm;overflow:hidden;background:{bg};position:relative}}
+@page{{size:{S_PAGE}mm {S_PAGE}mm;margin:0}}
+body{{width:{S_PAGE}mm;height:{S_PAGE}mm;overflow:hidden;background:{bg};position:relative}}
+.w{{position:absolute;left:{off}mm;top:{off}mm;width:54mm;height:54mm}}
 .c{{position:absolute;left:4mm;top:4mm;width:46mm;height:46mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}}
-{css}</style></head><body><div class="c">{inner}</div></body></html>'''
+{css}</style></head><body><div class="w"><div class="c">{inner}</div></div></body></html>'''
 
 # ---------------------------------------------------------------- Sticker 5 × 5 cm, eckig, mit großem QR-Code
 # Druckformat 54 × 54 mm = 50 × 50 mm Endformat plus 2 mm Beschnitt. Alles Wichtige bleibt 4 mm vom Rand weg.
@@ -350,26 +358,59 @@ JOBS = [
     ('Plakat-1_Gesucht_Abreisszettel', gesucht, '210mm', (794, 1123)),
     ('Plakat-2_Nicht-zugestellt_dunkel', zugestellt, '210mm', (794, 1123)),
     ('Plakat-3_Zum-Ausfuellen', ausfuellen, '210mm', (794, 1123)),
-    ('Sticker-1_Verpasst', s1, '54mm', (204, 204)),
-    ('Sticker-2_Neue-Nachricht', s2, '54mm', (204, 204)),
-    ('Sticker-3_Such-deinen-Namen', s3, '54mm', (204, 204)),
-    ('Sticker-4_Nicht-zugestellt', s4, '54mm', (204, 204)),
-    ('Sticker-5_Hier-verpasst', s5, '54mm', (204, 204)),
-    ('Such-A_Suchfeld', a1, '54mm', (204, 204)),
-    ('Such-B_Namensschild', a2, '54mm', (204, 204)),
-    ('Such-C_Namensliste', a3, '54mm', (204, 204)),
-    ('Such-D_Grosse-Schrift', a4, '54mm', (204, 204)),
-    ('Verpasst-A_Abfahrtstafel', b1, '54mm', (204, 204)),
-    ('Verpasst-B_Hier-Punkt', b2, '54mm', (204, 204)),
-    ('Verpasst-C_Chatblase', b3, '54mm', (204, 204)),
-    ('Verpasst-D_Pfeil', b4, '54mm', (204, 204)),
-    ('XL-1_Suchfeld', f1, '54mm', (204, 204)),
-    ('XL-2_Such-deinen-Namen', f2, '54mm', (204, 204)),
-    ('XL-3_Abfahrtstafel', f3, '54mm', (204, 204)),
-    ('XL-4_Hier-Punkt', f4, '54mm', (204, 204)),
+    ('Sticker-1_Verpasst', s1, '54.8mm', (207, 207)),
+    ('Sticker-2_Neue-Nachricht', s2, '54.8mm', (207, 207)),
+    ('Sticker-3_Such-deinen-Namen', s3, '54.8mm', (207, 207)),
+    ('Sticker-4_Nicht-zugestellt', s4, '54.8mm', (207, 207)),
+    ('Sticker-5_Hier-verpasst', s5, '54.8mm', (207, 207)),
+    ('Such-A_Suchfeld', a1, '54.8mm', (207, 207)),
+    ('Such-B_Namensschild', a2, '54.8mm', (207, 207)),
+    ('Such-C_Namensliste', a3, '54.8mm', (207, 207)),
+    ('Such-D_Grosse-Schrift', a4, '54.8mm', (207, 207)),
+    ('Verpasst-A_Abfahrtstafel', b1, '54.8mm', (207, 207)),
+    ('Verpasst-B_Hier-Punkt', b2, '54.8mm', (207, 207)),
+    ('Verpasst-C_Chatblase', b3, '54.8mm', (207, 207)),
+    ('Verpasst-D_Pfeil', b4, '54.8mm', (207, 207)),
+    ('XL-1_Suchfeld', f1, '54.8mm', (207, 207)),
+    ('XL-2_Such-deinen-Namen', f2, '54.8mm', (207, 207)),
+    ('XL-3_Abfahrtstafel', f3, '54.8mm', (207, 207)),
+    ('XL-4_Hier-Punkt', f4, '54.8mm', (207, 207)),
 ]
 # Ausgewählt für den Druck (Dezember 2026)
 ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Punkt': 'Sticker-B_Hier-verpasst'}
+GS = '/opt/homebrew/bin/gs'
+ICC = '/opt/homebrew/opt/ghostscript/share/ghostscript/iccprofiles/default_cmyk.icc'
+def to_pdfx1a(src, dst, title):
+    """Wandelt ein Chrome-PDF mit Ghostscript in PDF/X-1a:2001 um (CMYK, Schriften eingebettet,
+    keine Transparenz, OutputIntent, Trim- und BleedBox). Braucht: brew install ghostscript"""
+    pt = S_BLEED / 25.4 * 72
+    side = S_PAGE / 25.4 * 72
+    defs = os.path.join(tempfile.gettempdir(), 'ungesagt_pdfx_def.ps')
+    with open(defs, 'w') as fh:
+        fh.write(f"""%!
+[ /GTS_PDFXVersion (PDF/X-1a:2001) /Title ({title}) /Trapped /False /DOCINFO pdfmark
+[/_objdef {{icc_PDFX}} /type /stream /OBJ pdfmark
+[{{icc_PDFX}} << /N 4 >> /PUT pdfmark
+[{{icc_PDFX}} ({ICC}) (r) file /PUT pdfmark
+[/_objdef {{OutputIntent_PDFX}} /type /dict /OBJ pdfmark
+[{{OutputIntent_PDFX}} << /Type /OutputIntent /S /GTS_PDFX /OutputCondition (Commercial and specialty printing)
+  /Info (Ghostscript Standard-CMYK) /OutputConditionIdentifier (Custom) /DestOutputProfile {{icc_PDFX}} >> /PUT pdfmark
+[{{Catalog}} << /OutputIntents [ {{OutputIntent_PDFX}} ] >> /PUT pdfmark
+[/TrimBox [{pt:.2f} {pt:.2f} {side - pt:.2f} {side - pt:.2f}] /BleedBox [0 0 {side:.2f} {side:.2f}] /PAGES pdfmark
+""")
+    subprocess.run([GS, '-q', '-dNOPAUSE', '-dBATCH', '-dNOSAFER', '-sDEVICE=pdfwrite', '-dPDFX=1', '-dCompatibilityLevel=1.3',
+                    '-sColorConversionStrategy=CMYK', '-sProcessColorModel=DeviceCMYK', f'-sOutputICCProfile={ICC}',
+                    '-dEmbedAllFonts=true', '-dSubsetFonts=true', '-dPDFSETTINGS=/prepress',
+                    # Chrome rundet die Seite auf 155,04 pt; Bizay will exakt 54,8 mm = 155,34 pt
+                    '-dFIXEDMEDIA', '-dPDFFitPage', f'-dDEVICEWIDTHPOINTS={side:.2f}', f'-dDEVICEHEIGHTPOINTS={side:.2f}',
+                    '-sOutputFile=' + dst,
+                    defs, src], check=True)
+    # Chrome schreibt eine ArtBox über die ganze Seite; PDF/X will TrimBox oder ArtBox, nicht beide.
+    # Gleich lang mit Leerzeichen überschreiben, damit die Byte-Offsets der xref-Tabelle stimmen.
+    raw = open(dst, 'rb').read()
+    raw = re.sub(rb'/ArtBox ?\[[^\]]*\]', lambda m: b' ' * len(m.group(0)), raw)
+    open(dst, 'wb').write(raw)
+
 for name, html, _, (w, h) in JOBS:
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
         fh.write(html); tmp = fh.name
@@ -381,15 +422,9 @@ for name, html, _, (w, h) in JOBS:
                              '--screenshot=' + os.path.join(DEST, 'Vorschau', name + '.png'), 'file://' + tmp],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if name in ORDER:
-        # Bestellfertig: einmal mit 2 mm Beschnitt (54 × 54 mm), einmal exakt im Endformat (50 × 50 mm)
+        # Bestellfertig: PDF/X-1a in CMYK, 54,8 × 54,8 mm, TrimBox 50 × 50 mm, BleedBox = ganze Seite
         out = os.path.join(DEST, 'Bestellung')
         os.makedirs(out, exist_ok=True)
-        import shutil
-        shutil.copy2(os.path.join(DEST, name + '.pdf'), os.path.join(out, ORDER[name] + '_54x54mm_mit-Beschnitt.pdf'))
-        cropped = html.replace('<style>', '<style>@page{size:50mm 50mm!important;margin:0}html{overflow:hidden}body{margin:-2mm 0 0 -2mm!important}', 1)
-        with open(tmp, 'w', encoding='utf-8') as fh:
-            fh.write(cropped)
-        subprocess.run(common + ['--no-pdf-header-footer', '--print-to-pdf=' + os.path.join(out, ORDER[name] + '_50x50mm_ohne-Beschnitt.pdf'), 'file://' + tmp],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        to_pdfx1a(os.path.join(DEST, name + '.pdf'), os.path.join(out, ORDER[name] + '_54,8mm_PDF-X-1a.pdf'), ORDER[name])
     os.unlink(tmp)
     print('ok', name)
