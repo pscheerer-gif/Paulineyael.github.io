@@ -429,7 +429,7 @@
       <h2 id="random-title">Zufallsnachricht</h2>
       <div id="random-card"></div>
       <div class="form-actions">
-        <button type="button" class="link-btn" id="random-share">ALS BILD TEILEN</button>
+        <button type="button" class="link-btn" id="random-share">ALS STORY TEILEN</button>
         <button type="button" class="btn" id="random-next">Noch eine</button>
       </div>
     </div>
@@ -521,6 +521,8 @@
   // Hast du einen, trag hier die Kachel-Adresse ein, die CARTO dir dafür gibt.
   // Leer = OpenStreetMap im dunklen Look, ohne Key.
   const CARTO_TILE_URL = '';
+  // Adresse, die auf dem Story-Bild steht (ohne https://)
+  const SITE_URL = 'pscheerer-gif.github.io/Paulineyael.github.io';
 
   // Ganz Stuttgart: Nachrichten sind nur innerhalb dieses Rahmens möglich (gleiche Grenze wie in der Datenbank)
   const STUTTGART_BOUNDS = [[48.69, 9.03], [48.87, 9.32]];
@@ -730,9 +732,9 @@
     loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
     head.append(to, loc);
     const foot = el('div', 'msg-foot');
-    const share = el('button', 'share-btn', 'BILD ↓');
+    const share = el('button', 'share-btn', 'STORY ↓');
     share.type = 'button';
-    share.title = 'Als Bild für Instagram speichern';
+    share.title = 'Als Instagram-Story speichern';
     share.addEventListener('click', (e) => { e.stopPropagation(); shareImage(m); });
     share.addEventListener('keydown', (e) => e.stopPropagation());
     foot.append(el('span', null, 'VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at)), share);
@@ -765,7 +767,7 @@
   $('close-random').addEventListener('click', () => $('random').close());
   $('random-share').addEventListener('click', () => { if (randomCurrent) shareImage(randomCurrent); });
 
-  // ---------- Teilbild für Instagram (1080 x 1350) ----------
+  // ---------- Teilbild als Instagram-Story (1080 x 1920) ----------
   function wrapLines(ctx, text, maxWidth) {
     const lines = [];
     for (const para of String(text).split('\n')) {
@@ -784,86 +786,123 @@
     try {
       await Promise.all([
         document.fonts.load('60px "Cormorant Garamond"'),
+        document.fonts.load('italic 60px "Cormorant Garamond"'),
         document.fonts.load('28px "Space Mono"')
       ]);
     } catch (e) { /* dann eben mit Ersatzschrift */ }
-    const W = 1080, H = 1350, P = 96;
+    const W = 1080, H = 1920;
     const mood = safeColor(m.color);
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
 
+    const mono = (size, color) => { ctx.font = size + 'px "Space Mono", monospace'; ctx.fillStyle = color; };
+    const serif = (size, color, italic) => { ctx.font = (italic ? 'italic ' : '') + size + 'px "Cormorant Garamond", Georgia, serif'; ctx.fillStyle = color; };
+    const spaced = (text, x, y, spacing, align) => {
+      ctx.letterSpacing = spacing + 'px';
+      const w = ctx.measureText(text).width;
+      ctx.fillText(text, align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y);
+      ctx.letterSpacing = '0px';
+      return w;
+    };
+
+    // Hintergrund mit leichtem Schein in der Stimmungsfarbe
     ctx.fillStyle = '#080808';
     ctx.fillRect(0, 0, W, H);
-    const glow = ctx.createRadialGradient(W / 2, H * 0.52, 0, W / 2, H * 0.52, 620);
-    glow.addColorStop(0, mood + '33');
+    const glow = ctx.createRadialGradient(W / 2, 820, 0, W / 2, 820, 760);
+    glow.addColorStop(0, mood + '2e');
     glow.addColorStop(1, '#08080800');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    const mono = (size, color) => { ctx.font = size + 'px "Space Mono", monospace'; ctx.fillStyle = color; };
-    const spaced = (text, x, y, spacing) => {
-      ctx.letterSpacing = spacing + 'px';
-      ctx.fillText(text, x, y);
-      ctx.letterSpacing = '0px';
-    };
-
-    // Kopf
-    ctx.beginPath(); ctx.arc(P + 9, P - 9, 9, 0, Math.PI * 2);
+    // Kopf (unterhalb der Story-Leiste von Instagram)
+    mono(28, '#8a847c');
+    ctx.letterSpacing = '6px';
+    const headW = ctx.measureText('STILLE POST // 0711').width;
+    ctx.letterSpacing = '0px';
+    const hx = W / 2 - (headW + 34) / 2;
+    ctx.beginPath(); ctx.arc(hx + 9, 290 - 10, 9, 0, Math.PI * 2);
     ctx.fillStyle = mood; ctx.shadowColor = mood; ctx.shadowBlur = 24; ctx.fill(); ctx.shadowBlur = 0;
-    mono(26, '#8a847c'); spaced('STILLE POST // 0711', P + 36, P, 5);
+    mono(28, '#8a847c'); spaced('STILLE POST // 0711', hx + 34, 290, 6);
+
+    // Karte
+    const CX = 90, CW = W - 180, pad = 56;
+    const innerW = CW - 2 * pad;
+    const textX = CX + pad + 34, textW = CW - 2 * pad - 34 - 24;
+    let size = 64, lines;
+    do {
+      serif(size);
+      lines = wrapLines(ctx, m.text, textW);
+      if (lines.length * size * 1.32 <= 760) break;
+      size -= 4;
+    } while (size > 30);
+    const lh = size * 1.32;
+    const textH = Math.min(lines.length * lh, 760);
+    const bubbleH = textH + 64;
+    const cardH = pad + 70 + 52 + 48 + 40 + bubbleH + 40 + 30 + pad;
+    const CY = Math.round(390 + Math.max(0, (1000 - cardH) / 2));
+
+    ctx.shadowColor = mood + '88'; ctx.shadowBlur = 50;
+    ctx.fillStyle = '#0f0e0d';
+    ctx.fillRect(CX, CY, CW, cardH);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#2b2825'; ctx.lineWidth = 2;
+    ctx.strokeRect(CX, CY, CW, cardH);
+    ctx.fillStyle = mood;
+    ctx.fillRect(CX, CY, CW, 6);
 
     // Kategorie
     mono(24, mood);
     ctx.letterSpacing = '5px';
-    const tagW = ctx.measureText(m.category).width + 36;
+    const tagW = ctx.measureText(m.category).width + 34;
     ctx.letterSpacing = '0px';
     ctx.strokeStyle = mood; ctx.lineWidth = 2;
-    ctx.strokeRect(W - P - tagW, P - 34, tagW, 48);
-    spaced(m.category, W - P - tagW + 18, P, 5);
+    ctx.strokeRect(CX + pad, CY + pad - 6, tagW, 46);
+    spaced(m.category, CX + pad + 17, CY + pad + 26, 5);
 
-    // An / Ort
-    let y = 270;
-    mono(26, '#5e5952'); spaced('AN:', P, y, 4);
-    mono(38, '#d4cfc7'); spaced(String(m.recipient).toUpperCase(), P + 90, y, 3);
-    y += 60;
-    mono(26, '#5e5952'); spaced('ORT:', P, y, 4);
-    mono(30, '#8a847c'); spaced(m.location, P + 90, y, 2);
+    // An / Ort (Name gekürzt, falls er zu lang ist)
+    let y = CY + pad + 100;
+    mono(26, '#5e5952'); spaced('AN:', CX + pad, y, 4);
+    mono(36, '#d4cfc7');
+    let name = String(m.recipient).toUpperCase();
+    const nameMax = innerW - 90;
+    ctx.letterSpacing = '3px';
+    while (ctx.measureText(name).width > nameMax && name.length > 3) name = name.slice(0, -2) + '…';
+    ctx.letterSpacing = '0px';
+    spaced(name, CX + pad + 90, y, 3);
+    y += 56;
+    mono(26, '#5e5952'); spaced('ORT:', CX + pad, y, 4);
+    mono(28, '#8a847c'); spaced(m.location, CX + pad + 90, y, 2);
 
-    // Text: Schrift so groß wie möglich, bis er passt
-    const top = 410, bottom = H - 230, textX = P + 40, maxW = W - textX - P;
-    let size = 72, lines;
-    do {
-      ctx.font = size + 'px "Cormorant Garamond", Georgia, serif';
-      lines = wrapLines(ctx, m.text, maxW);
-      if (lines.length * size * 1.3 <= bottom - top) break;
-      size -= 4;
-    } while (size > 28);
-    const lh = size * 1.3;
-    const blockH = Math.min(lines.length * lh, bottom - top);
-    const ty = top + Math.max(0, (bottom - top - blockH) / 2) * 0.7;
+    // Sprechblase mit dem Text
+    const by = y + 40;
     ctx.fillStyle = 'rgba(255,255,255,0.03)';
-    ctx.fillRect(P, ty - 30, W - 2 * P, blockH + 50);
+    ctx.fillRect(CX + pad, by, innerW, bubbleH);
     ctx.fillStyle = mood;
-    ctx.fillRect(P, ty - 30, 5, blockH + 50);
-    ctx.fillStyle = '#d4cfc7';
+    ctx.fillRect(CX + pad, by, 5, bubbleH);
+    serif(size, '#d4cfc7');
     ctx.textBaseline = 'top';
-    lines.forEach((line, i) => { if ((i + 1) * lh <= bottom - top + lh * 0.3) ctx.fillText(line, textX, ty + i * lh - size * 0.15); });
+    lines.forEach((line, i) => { if ((i + 1) * lh <= 760 + lh * 0.3) ctx.fillText(line, textX, by + 32 + i * lh - size * 0.12); });
     ctx.textBaseline = 'alphabetic';
 
-    // Fuß
-    mono(24, '#8a847c'); spaced('VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at), P, H - 140, 4);
-    mono(22, '#5e5952'); spaced('pscheerer-gif.github.io/Paulineyael.github.io', P, H - P, 1);
+    // Fuß der Karte
+    mono(22, '#8a847c'); spaced('VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at), CX + pad, by + bubbleH + 62, 4);
+
+    // Werbung für die Seite
+    const ay = Math.max(CY + cardH + 150, 1450);
+    serif(54, '#d4cfc7', true); spaced('Gesehen auf Stille Post', W / 2, ay, 1, 'center');
+    mono(26, '#8a847c'); spaced('Du willst auch eine Nachricht hinterlassen?', W / 2, ay + 70, 1, 'center');
+    mono(30, mood); spaced(SITE_URL, W / 2, ay + 130, 2, 'center');
 
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'stille-post.png', { type: 'image/png' });
+    const file = new File([blob], 'stille-post-story.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: 'Stille Post // 0711' }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'stille-post.png';
+    a.download = 'stille-post-story.png';
     document.body.append(a);
     a.click();
     a.remove();
