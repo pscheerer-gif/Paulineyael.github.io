@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ARCHIVE // 12</title>
-  <meta name="description" content="Schreib auf, was du nicht ins neue Jahr mitnehmen willst, und lass es verschwinden. Nichts wird gespeichert.">
-  <meta name="theme-color" content="#070707">
+  <title>STILLE POST // 0711</title>
+  <meta name="description" content="Ein Archiv für Stuttgart: Nachrichten, die nie abgeschickt wurden, und Begegnungen, die man verpasst hat.">
+  <meta name="theme-color" content="#080808">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
-  <!-- Vorschau beim Teilen (WhatsApp, Instagram, iMessage ...). Crawler brauchen hier volle URLs. -->
+  <!-- Vorschau beim Teilen. Crawler brauchen hier volle URLs. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Was enden muss">
-  <meta property="og:description" content="Schreib auf, was du nicht ins neue Jahr mitnehmen willst, und lass es verschwinden. Nichts wird gespeichert.">
+  <meta property="og:title" content="STILLE POST // 0711">
+  <meta property="og:description" content="Ein Archiv für Stuttgart: Nachrichten, die nie abgeschickt wurden, und Begegnungen, die man verpasst hat.">
   <meta property="og:url" content="https://pscheerer-gif.github.io/Paulineyael.github.io/">
   <meta property="og:image" content="https://pscheerer-gif.github.io/Paulineyael.github.io/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -19,468 +19,875 @@
   <meta property="og:locale" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="preload" href="fonts/space-mono-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Leaflet 1.9.4 (Karte), liegt im Repo statt bei einem CDN -->
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
+  <script src="vendor/leaflet/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
+
   <style>
-    /* Schriften liegen im Repo, damit keine Verbindung zu Google entsteht */
-    @font-face {
-      font-family: 'Cormorant Garamond';
-      font-style: normal;
-      font-weight: 400;
-      font-display: swap;
-      src: url('fonts/cormorant-garamond-400-normal.woff2') format('woff2');
-    }
-    @font-face {
-      font-family: 'Cormorant Garamond';
-      font-style: italic;
-      font-weight: 400;
-      font-display: swap;
-      src: url('fonts/cormorant-garamond-400-italic.woff2') format('woff2');
-    }
-    @font-face {
-      font-family: 'Space Mono';
-      font-style: normal;
-      font-weight: 400;
-      font-display: swap;
-      src: url('fonts/space-mono-400-normal.woff2') format('woff2');
-    }
+    /* Schriften liegen im Repo, keine Verbindung zu Google */
+    @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400; font-display: swap;
+      src: url('fonts/cormorant-garamond-400-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap;
+      src: url('fonts/cormorant-garamond-400-italic.woff2') format('woff2'); }
+    @font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 400; font-display: swap;
+      src: url('fonts/space-mono-400-normal.woff2') format('woff2'); }
 
     :root {
-      --bg: #070707;
+      --bg: #080808;
+      --panel: #0f0e0d;
+      --line: #23211f;
       --text: #d4cfc7;
-      --accent: #c88a4b;
-      --dim: #2a2826;
-      --mouse-x: 50vw;
-      --mouse-y: 50vh;
+      --fog: #8a847c;
+      --fog-dark: #5e5952;
+      --amber: #c88a4b;
+      --mono: 'Space Mono', ui-monospace, monospace;
+      --serif: 'Cormorant Garamond', Georgia, serif;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      cursor: crosshair;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
-      font-family: 'Space Mono', monospace;
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.6;
       min-height: 100vh;
-      overflow-x: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 2rem;
-      position: relative;
     }
 
-    /* Taschenlampen-Lichtkegel */
-    .flashlight {
+    /* Leichtes Filmkorn */
+    body::before {
+      content: '';
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(
-        circle 220px at var(--mouse-x) var(--mouse-y),
-        transparent 0%,
-        rgba(7, 7, 7, 0.94) 80%,
-        rgba(7, 7, 7, 0.99) 100%
-      );
-      z-index: 10;
-      transition: opacity 0.5s ease;
+      z-index: 1000;
+      opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Versteckte Botschaften im Hintergrund */
-    .hidden-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      font-size: 0.75rem;
-      color: var(--accent);
-      opacity: 0.65;
-    }
+    a { color: var(--amber); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
 
-    .secret-note {
-      position: absolute;
-      letter-spacing: 0.15em;
-    }
-
-    header, footer {
+    /* ---------- Kopf ---------- */
+    header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.75rem;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.72rem;
       letter-spacing: 0.2em;
-      color: #6e6a64;
-      z-index: 20;
+      color: var(--fog-dark);
     }
-
-    main {
-      max-width: 600px;
-      margin: auto;
-      z-index: 20;
-      text-align: center;
+    .pulse {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--amber); margin-right: 10px; animation: pulse 3s infinite;
     }
+    @keyframes pulse { 0%,100% { opacity: .25; } 50% { opacity: 1; box-shadow: 0 0 10px var(--amber); } }
 
+    .intro { padding: 2.5rem 2rem 1.5rem; max-width: 760px; }
     h1 {
-      font-family: 'Cormorant Garamond', serif;
+      font-family: var(--serif);
       font-weight: 400;
-      font-size: clamp(2.5rem, 6vw, 4.2rem);
-      letter-spacing: 0.08em;
-      margin-bottom: 1rem;
-      color: var(--text);
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      letter-spacing: 0.06em;
+      line-height: 1.05;
     }
+    h1 span { color: var(--amber); }
+    .intro p { margin-top: 1rem; color: var(--fog); font-size: 0.85rem; max-width: 560px; }
 
-    .subtitle {
-      font-size: 0.85rem;
-      color: #8a847c;
-      line-height: 1.7;
-      margin-bottom: 3rem;
+    /* ---------- Layout ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 0;
+      border-top: 1px solid var(--line);
     }
-
-    .ritual-box {
-      border: 1px solid var(--dim);
-      padding: 2rem;
-      background: rgba(15, 14, 13, 0.8);
-      position: relative;
+    .map-wrap {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      border-right: 1px solid var(--line);
     }
+    #map { width: 100%; height: 100%; background: #0b0b0b; }
+    .map-label {
+      position: absolute; left: 1rem; bottom: 1rem; z-index: 500;
+      font-size: 0.65rem; letter-spacing: 0.2em; color: var(--fog);
+      background: rgba(8, 8, 8, 0.85); padding: 0.4rem 0.7rem; border: 1px solid var(--line);
+      pointer-events: none;
+    }
+    .map-label.pick { color: var(--amber); border-color: var(--amber); }
 
-    textarea {
-      width: 100%;
-      height: 110px;
+    .feed { padding: 1.5rem 2rem 4rem; min-width: 0; }
+
+    /* ---------- Steuerung ---------- */
+    .controls { display: grid; gap: 0.8rem; margin-bottom: 1.5rem; }
+    .search-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+    .field {
+      display: flex; flex-direction: column; gap: 0.3rem;
+      font-size: 0.65rem; letter-spacing: 0.2em; color: var(--fog-dark);
+    }
+    .field input, .field select, .field textarea {
       background: transparent;
       border: none;
-      border-bottom: 1px solid var(--dim);
-      color: var(--accent);
-      font-family: 'Cormorant Garamond', serif;
-      font-style: italic;
-      font-size: 1.4rem;
-      resize: none;
+      border-bottom: 1px solid var(--line);
+      padding: 0.45rem 0;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: var(--text);
       outline: none;
-      padding: 0.5rem 0;
-      transition: opacity 1.5s ease, filter 1.5s ease;
+      border-radius: 0;
     }
+    .field input:focus, .field select:focus, .field textarea:focus { border-bottom-color: var(--amber); }
+    .field input::placeholder, .field textarea::placeholder { color: #45413c; }
+    .field select option { background: var(--panel); }
 
-    textarea::placeholder {
-      color: #45413c;
-    }
-
-    .burn-effect {
-      opacity: 0;
-      filter: blur(12px);
-      transform: translateY(-20px);
-    }
-
-    button {
-      margin-top: 1.5rem;
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .chip {
       background: transparent;
-      border: 1px solid var(--accent);
-      color: var(--accent);
-      padding: 0.75rem 2rem;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.75rem;
-      letter-spacing: 0.25em;
+      border: 1px solid var(--line);
+      padding: 0.35rem 0.9rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: var(--fog);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--fog-dark); color: var(--text); }
+    .chip[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+    .chip.place { border-style: dashed; color: var(--amber); border-color: var(--amber); }
+    .spacer { flex: 1; }
+    .btn {
+      background: transparent;
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      padding: 0.6rem 1.2rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
-      transition: all 0.3s ease;
+      cursor: pointer;
+      transition: background .25s, color .25s, box-shadow .25s;
     }
+    .btn:hover { background: var(--amber); color: var(--bg); box-shadow: 0 0 22px rgba(200,138,75,.35); }
 
-    button:hover {
-      background: var(--accent);
-      color: var(--bg);
-      box-shadow: 0 0 25px rgba(200, 138, 75, 0.4);
+    .status-line {
+      display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      font-size: 0.65rem; letter-spacing: 0.2em; color: var(--fog-dark);
+      padding-bottom: 0.8rem; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem;
     }
+    .demo-badge { color: var(--amber); }
 
-    #status-msg {
-      margin-top: 1.2rem;
-      font-size: 0.75rem;
-      color: #78726a;
-      min-height: 1.2em;
-      letter-spacing: 0.1em;
+    /* ---------- Kacheln ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
     }
-
-    .pulse-dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      background: var(--accent);
-      border-radius: 50%;
-      margin-right: 8px;
-      animation: pulse 3s infinite;
-    }
-
-    /* Häkchen fürs Archiv */
-    .archive-opt {
+    .msg {
+      --mood: var(--amber);
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--mood);
+      padding: 1rem 1rem 0.9rem;
       display: flex;
-      align-items: flex-start;
+      flex-direction: column;
       gap: 0.7rem;
-      margin-top: 1.2rem;
-      text-align: left;
-      font-size: 0.72rem;
-      line-height: 1.6;
-      letter-spacing: 0.05em;
-      color: #8a847c;
+      transition: border-color .25s, box-shadow .25s, transform .25s;
       cursor: pointer;
     }
-    .archive-opt input {
-      appearance: none;
-      flex: 0 0 auto;
-      width: 14px;
-      height: 14px;
-      margin-top: 0.2rem;
-      border: 1px solid #6e6a64;
-      background: transparent;
-      cursor: pointer;
+    .msg:hover, .msg.active {
+      border-color: var(--mood);
+      box-shadow: 0 0 24px -6px var(--mood);
+      transform: translateY(-2px);
     }
-    .archive-opt input:checked {
-      background: var(--accent);
-      border-color: var(--accent);
-      box-shadow: 0 0 8px rgba(200, 138, 75, 0.5);
+    .msg-head { display: grid; gap: 0.1rem; padding-right: 6.2rem; font-size: 0.7rem; letter-spacing: 0.12em; color: var(--fog); }
+    .msg-head b { font-weight: 400; color: var(--fog-dark); margin-right: 0.4rem; }
+    .msg-head .to { color: var(--text); font-size: 0.82rem; text-transform: uppercase; }
+    .tag {
+      position: absolute; top: 0.9rem; right: 0.9rem;
+      font-size: 0.6rem; letter-spacing: 0.2em;
+      color: var(--mood); border: 1px solid var(--mood); padding: 0.1rem 0.45rem;
     }
-    .archive-opt input:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
-    .archive-opt.unavailable { display: none; }
-
-    .burn-count {
-      margin: 1.5rem 0 2rem;
-      font-size: 0.7rem;
-      letter-spacing: 0.2em;
-      color: #6e6a64;
-      min-height: 1em;
+    .bubble {
+      font-family: var(--serif);
+      font-size: 1.18rem;
+      line-height: 1.4;
+      color: var(--text);
+      background: rgba(255,255,255,0.025);
+      border-left: 2px solid var(--mood);
+      padding: 0.6rem 0.8rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
-
-    footer a { color: inherit; cursor: pointer; }
-    footer a:hover { color: var(--accent); }
-
-    /* Hinweis nur auf Touch-Geräten */
-    .touch-hint {
-      display: none;
-      margin-top: 1.5rem;
-      font-size: 0.7rem;
-      letter-spacing: 0.2em;
-      color: #6e6a64;
-      transition: opacity 1.2s ease;
+    .msg-foot {
+      display: flex; justify-content: space-between;
+      font-size: 0.62rem; letter-spacing: 0.15em; color: var(--fog-dark);
     }
-    .touch-hint.gone { opacity: 0; }
+    .empty { color: var(--fog-dark); font-size: 0.8rem; letter-spacing: 0.1em; padding: 2rem 0; }
 
-    @media (hover: none) {
-      .touch-hint { display: block; }
+    footer {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+      padding: 1.5rem 2rem; border-top: 1px solid var(--line);
+      font-size: 0.65rem; letter-spacing: 0.2em; color: var(--fog-dark);
     }
 
-    /* Am Handy liegen die Hinweise senkrecht am Rand, statt unter dem Text */
-    @media (max-width: 600px) {
-      .secret-note {
-        writing-mode: vertical-rl;
-        font-size: 0.65rem;
-        top: auto !important; bottom: auto !important;
-        left: auto !important; right: auto !important;
-      }
-      .note-1 { left: 8px !important;  top: 14% !important; }
-      .note-2 { left: 8px !important;  top: 58% !important; }
-      .note-3 { right: 8px !important; top: 14% !important; }
-      .note-4 { right: 8px !important; top: 58% !important; }
+    /* ---------- Marker ---------- */
+    /* Leaflet positioniert die Marker selbst (position: absolute) – hier nichts überschreiben */
+    .glow-marker .core {
+      position: absolute; left: 50%; top: 50%;
+      width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px 2px rgba(200,138,75,.9), 0 0 24px 8px rgba(200,138,75,.35);
+    }
+    .glow-marker .ring {
+      position: absolute; left: 50%; top: 50%;
+      width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+      border: 1px solid rgba(200,138,75,.6);
+      animation: ring 2.8s ease-out infinite;
+    }
+    .glow-marker .count {
+      position: absolute; left: 50%; top: -14px; transform: translateX(-50%);
+      font-family: var(--mono); font-size: 10px; color: var(--amber);
+    }
+    @keyframes ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+    .pick-marker .core { background: #fff; box-shadow: 0 0 12px 3px rgba(255,255,255,.6); }
+
+    .leaflet-container { font-family: var(--mono); }
+    .osm-dark { filter: invert(1) hue-rotate(180deg) grayscale(0.85) brightness(0.62) contrast(1.15); }
+    .leaflet-popup-content-wrapper, .leaflet-tooltip {
+      background: #0f0e0d; color: var(--text); border: 1px solid var(--amber);
+      border-radius: 0; box-shadow: 0 0 24px rgba(0,0,0,.8);
+    }
+    .leaflet-tooltip::before { display: none; }
+    .leaflet-popup-tip { background: #0f0e0d; border: 1px solid var(--amber); }
+    .leaflet-popup-content { margin: 0.8rem 1rem; max-height: 260px; overflow-y: auto; }
+    .leaflet-container a.leaflet-popup-close-button { color: var(--fog); }
+    .pop-title { font-size: 0.65rem; letter-spacing: 0.2em; color: var(--amber); margin-bottom: 0.5rem; }
+    .pop-item { border-top: 1px solid var(--line); padding: 0.45rem 0; font-size: 0.72rem; }
+    .pop-item .who { color: var(--fog); letter-spacing: 0.1em; }
+    .pop-item .txt { font-family: var(--serif); font-size: 1rem; line-height: 1.3; }
+    .leaflet-control-attribution { background: rgba(8,8,8,.75) !important; color: var(--fog-dark) !important; font-size: 9px; }
+    .leaflet-control-attribution a { color: var(--fog) !important; }
+    .leaflet-bar a { background: #0f0e0d; color: var(--fog); border-color: var(--line); }
+    .leaflet-bar a:hover { background: #1a1816; color: var(--amber); }
+
+    /* ---------- Verfassen (Dialog) ---------- */
+    dialog {
+      margin: auto;
+      width: min(560px, calc(100vw - 2rem));
+      max-height: calc(100vh - 2rem);
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--amber);
+      padding: 1.6rem;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.78); }
+    dialog h2 { font-family: var(--serif); font-weight: 400; font-size: 1.9rem; letter-spacing: .05em; margin-bottom: 1.2rem; }
+    .form { display: grid; gap: 1rem; }
+    .cat-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .cat-switch label {
+      border: 1px solid var(--line); padding: 0.6rem; cursor: pointer;
+      font-size: 0.7rem; letter-spacing: .18em; color: var(--fog);
+    }
+    .cat-switch small { display: block; font-size: 0.62rem; letter-spacing: .04em; color: var(--fog-dark); margin-top: .2rem; }
+    .cat-switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .cat-switch label:has(input:checked) { border-color: var(--amber); color: var(--amber); }
+    .cat-switch label:has(input:focus-visible) { outline: 1px solid var(--amber); outline-offset: 2px; }
+    .colors { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .colors label { cursor: pointer; }
+    .colors input { position: absolute; opacity: 0; pointer-events: none; }
+    .colors span {
+      display: block; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--c); border: 2px solid transparent; outline: 1px solid var(--line);
+    }
+    .colors input:checked + span { border-color: var(--bg); outline: 1px solid var(--c); box-shadow: 0 0 12px var(--c); }
+    .colors input:focus-visible + span { outline: 2px solid var(--text); }
+    .hint { font-size: 0.65rem; letter-spacing: .06em; color: var(--fog-dark); line-height: 1.5; }
+    .hint.picked { color: var(--amber); }
+    .form textarea { resize: vertical; min-height: 110px; font-family: var(--serif); font-size: 1.15rem; }
+    .form-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .4rem; }
+    .link-btn { background: none; border: none; color: var(--fog); font-size: .7rem; letter-spacing: .2em; cursor: pointer; }
+    .link-btn:hover { color: var(--text); }
+    #form-msg { font-size: .7rem; letter-spacing: .1em; color: var(--amber); min-height: 1.2em; }
+    .counter { text-align: right; font-size: .6rem; color: var(--fog-dark); }
+
+    /* ---------- Mobil ---------- */
+    @media (max-width: 860px) {
+      header, .intro, .feed, footer { padding-left: 1.1rem; padding-right: 1.1rem; }
+      .layout { grid-template-columns: 1fr; }
+      .map-wrap { position: relative; height: 55vh; border-right: none; border-bottom: 1px solid var(--line); }
+      .search-row { grid-template-columns: 1fr; }
     }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 0.2; }
-      50% { opacity: 1; box-shadow: 0 0 10px var(--accent); }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse, .glow-marker .ring { animation: none; }
+      .msg { transition: none; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Lichtkegel -->
-  <div class="flashlight" id="flashlight"></div>
-
-  <!-- Versteckte Hinweise im Dunkeln -->
-  <div class="hidden-layer">
-    <div class="secret-note note-1" style="top: 18%; left: 12%;">48.7758° N, 9.1829° E</div>
-    <div class="secret-note note-2" style="top: 72%; left: 15%;">NICHTS BLEIBT IM LICHT</div>
-    <div class="secret-note note-3" style="top: 28%; right: 14%;">21.12.2026 // 21:50</div>
-    <div class="secret-note note-4" style="bottom: 18%; right: 18%;">SCHLÜSSEL: SOLSTIZ</div>
-  </div>
-
   <header>
-    <div><span class="pulse-dot"></span>SEKTOR 12 // DEZEMBER</div>
-    <div id="clock">00:00:00</div>
+    <div><span class="pulse"></span>STILLE POST // 0711</div>
+    <div id="clock">--:--:--</div>
   </header>
 
-  <main>
-    <h1>WAS ENDEN MUSS</h1>
-    <p class="subtitle">
-      Der längste Schatten des Jahres liegt über diesem Archiv.<br>
-      Schreib nieder, was du nicht mit ins nächste Jahr nehmen willst. <span id="storage-note">Es wird nicht gespeichert. Es wird ausgelöscht.</span>
+  <section class="intro">
+    <h1>Stille Post <span>// 0711</span></h1>
+    <p>
+      Ein Archiv für Stuttgart. Hier landen Sätze, die nie abgeschickt wurden, und Begegnungen, die zu kurz waren.
+      Such nach deinem Namen. Vielleicht wartet hier etwas auf dich.
     </p>
+  </section>
 
-    <div class="ritual-box">
-      <textarea id="secret-input" maxlength="2000" placeholder="Tippe einen Gedanken, einen Namen, eine Last..."></textarea>
-      <label class="archive-opt" id="archive-opt">
-        <input type="checkbox" id="archive-check">
-        <span>Anonym ins Archiv geben. Es wird gespeichert, und ich lese es.</span>
-      </label>
-      <button onclick="burnThought()">Der Dunkelheit übergeben</button>
-      <div id="status-msg" aria-live="polite"></div>
+  <div class="layout">
+    <div class="map-wrap">
+      <div id="map" aria-label="Karte von Stuttgart mit den Orten der Nachrichten"></div>
+      <div class="map-label" id="map-label">KARTE // KLICK AUF EINEN PUNKT</div>
     </div>
-    <p class="burn-count" id="burn-count"></p>
-    <p class="touch-hint" id="touch-hint">WISCH DURCHS DUNKEL. NICHT ALLES HIER IST SICHTBAR.</p>
-  </main>
+
+    <main class="feed">
+      <div class="controls">
+        <div class="search-row">
+          <label class="field">NAME
+            <input type="search" id="q-name" placeholder="Für wen ist es?" autocomplete="off">
+          </label>
+          <label class="field">ORT
+            <input type="search" id="q-place" placeholder="Wo ist es passiert?" autocomplete="off">
+          </label>
+        </div>
+        <div class="filter-row" role="group" aria-label="Kategorie">
+          <button class="chip" data-cat="ALLE" aria-pressed="true">ALLE</button>
+          <button class="chip" data-cat="UNGESAGT" aria-pressed="false">UNGESAGT</button>
+          <button class="chip" data-cat="VERPASST" aria-pressed="false">VERPASST</button>
+          <button class="chip place" id="place-chip" hidden></button>
+          <span class="spacer"></span>
+          <button class="btn" id="open-compose">+ Nachricht schreiben</button>
+        </div>
+      </div>
+
+      <div class="status-line">
+        <span id="result-count">LADE ARCHIV ...</span>
+        <span id="source-badge"></span>
+      </div>
+
+      <div class="grid" id="grid" aria-live="polite"></div>
+    </main>
+  </div>
 
   <footer>
-    <div id="footer-note">KEINE DATENBANK // KEINE SPUREN</div>
-    <div id="countdown">SONNENWENDE LÄUFT...</div>
+    <div>STILLE POST // 0711 · NUR VORNAMEN, KEINE ADRESSEN</div>
+    <div><a href="datenschutz.html">DATENSCHUTZ</a></div>
   </footer>
 
+  <!-- Verfassen -->
+  <dialog id="compose" aria-labelledby="compose-title">
+    <form class="form" id="compose-form" method="dialog" novalidate>
+      <h2 id="compose-title">Nachricht hinterlassen</h2>
+
+      <div class="cat-switch" role="radiogroup" aria-label="Kategorie">
+        <label>
+          <input type="radio" name="category" value="UNGESAGT" checked>
+          UNGESAGT
+          <small>Für jemanden, dem du es nicht direkt sagen kannst.</small>
+        </label>
+        <label>
+          <input type="radio" name="category" value="VERPASST">
+          VERPASST
+          <small>Für eine Begegnung, die du nicht festhalten konntest.</small>
+        </label>
+      </div>
+
+      <label class="field">AN
+        <input type="text" id="f-recipient" maxlength="40" required placeholder="Vorname oder kurze Beschreibung">
+      </label>
+
+      <label class="field">ORT
+        <select id="f-spot"></select>
+      </label>
+      <label class="field" id="custom-place-field" hidden>EIGENER ORT
+        <input type="text" id="f-place" maxlength="60" placeholder="z. B. Bohnenviertel, Haltestelle Berliner Platz">
+      </label>
+      <p class="hint"><span id="place-hint">Oder setz den Ort selbst:</span> <button type="button" class="link-btn" id="pick-on-map">PUNKT AUF DER KARTE SETZEN →</button></p>
+
+      <div class="field">STIMMUNG
+        <div class="colors" id="colors" role="radiogroup" aria-label="Stimmungsfarbe"></div>
+      </div>
+
+      <label class="field">NACHRICHT
+        <textarea id="f-text" maxlength="600" required placeholder="Was du nie gesagt hast ..."></textarea>
+        <span class="counter" id="f-count">0 / 600</span>
+      </label>
+
+      <p class="hint">Bitte nur Vornamen. Keine Nachnamen, Adressen, Telefonnummern oder Beleidigungen.</p>
+
+      <div id="form-msg" aria-live="polite"></div>
+      <div class="form-actions">
+        <button type="button" class="link-btn" id="cancel-compose">ABBRECHEN</button>
+        <button type="submit" class="btn" id="submit-compose">Absenden</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
-    // 1. Taschenlampen-Bewegung (Maus & Touch)
-    const root = document.documentElement;
-    const hint = document.getElementById('touch-hint');
-    let lastInput = 0;
+  // =====================================================================
+  // 1. EINSTELLUNGEN
+  // =====================================================================
+  // Beide Werte sind öffentlich und dürfen im Code stehen (Supabase > Project Settings > API).
+  // Solange sie leer sind, zeigt die Seite die Beispiel-Nachrichten unten.
+  const SUPABASE_URL = 'https://zuddacttdyylnnlmkapg.supabase.co';        // z. B. 'https://abcdefgh.supabase.co'
+  const SUPABASE_ANON_KEY = 'sb_publishable_YKt3ckoNLopVFtKGFP4W_g_-hhsJlgy';   // anon key oder publishable key (sb_publishable_...)
+  const backendReady = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-    function moveLight(x, y) {
-      root.style.setProperty('--mouse-x', x + 'px');
-      root.style.setProperty('--mouse-y', y + 'px');
-    }
+  // Karte: CARTO "Dark Matter" verlangt inzwischen einen eigenen API-Key (carto.com/basemaps/apikey).
+  // Hast du einen, trag hier die Kachel-Adresse ein, die CARTO dir dafür gibt.
+  // Leer = OpenStreetMap im dunklen Look, ohne Key.
+  const CARTO_TILE_URL = '';
 
-    document.addEventListener('mousemove', (e) => {
-      lastInput = performance.now();
-      moveLight(e.clientX, e.clientY);
+  // Bekannte Orte (Koordinaten ungefähr)
+  const SPOTS = [
+    { name: 'Marienplatz',     lat: 48.7637, lng: 9.1680 },
+    { name: 'Eugensplatz',     lat: 48.7740, lng: 9.1905 },
+    { name: 'Stuttgart-West',  lat: 48.7733, lng: 9.1557 },
+    { name: 'Schlossplatz',    lat: 48.7784, lng: 9.1800 },
+    { name: 'Stadtbibliothek', lat: 48.7905, lng: 9.1838 },
+    { name: 'Killesberg',      lat: 48.8020, lng: 9.1700 },
+    { name: 'Feuersee',        lat: 48.7700, lng: 9.1640 }
+  ];
+
+  const MOODS = [
+    { name: 'Bernstein', color: '#c88a4b' },
+    { name: 'Glut',      color: '#b5523b' },
+    { name: 'Nebel',     color: '#8a96a3' },
+    { name: 'Moos',      color: '#7d8f69' },
+    { name: 'Flieder',   color: '#9a86b0' },
+    { name: 'Asche',     color: '#cfc8bd' }
+  ];
+  const MOOD_COLORS = MOODS.map(m => m.color);
+
+  // Beispiel-Nachrichten, solange Supabase nicht verbunden ist (frei erfunden)
+  const SAMPLE_MESSAGES = [
+    { id: 's1', recipient: 'Jonas', location: 'Feuersee', lat: 48.7700, lng: 9.1640, category: 'UNGESAGT', color: '#c88a4b',
+      text: 'Ich bin an dem Abend nur wegen dir geblieben. Du hast die ganze Zeit über die Enten geredet und ich hab genickt, als wär das das Normalste der Welt.',
+      created_at: '2026-11-28T22:14:00+01:00' },
+    { id: 's2', recipient: 'Frau mit dem gelben Schal', location: 'Stadtbibliothek', lat: 48.7905, lng: 9.1838, category: 'VERPASST', color: '#8a96a3',
+      text: 'Dienstag, oberster Stock, kurz vor Schluss. Du hast mir das letzte freie Ladekabel überlassen und warst weg, bevor ich danke sagen konnte. Also: danke.',
+      created_at: '2026-11-25T19:42:00+01:00' },
+    { id: 's3', recipient: 'Sami', location: 'Stuttgart-West', lat: 48.7733, lng: 9.1557, category: 'UNGESAGT', color: '#9a86b0',
+      text: 'Seit du weggezogen bist, geh ich nicht mehr in den Späti an der Ecke. Der Besitzer fragt jedes Mal nach dir. Ich sag immer, dir geht\'s gut. Ich weiß es nicht.',
+      created_at: '2026-11-30T01:05:00+01:00' },
+    { id: 's4', recipient: 'Typ mit dem Plattenrucksack', location: 'Marienplatz', lat: 48.7637, lng: 9.1680, category: 'VERPASST', color: '#7d8f69',
+      text: 'Wir haben beide über dieselbe Durchsage gelacht. Du bist zwei Stationen später ausgestiegen. Ich hätte auch aussteigen sollen.',
+      created_at: '2026-12-01T08:17:00+01:00' },
+    { id: 's5', recipient: 'Lea', location: 'Eugensplatz', lat: 48.7740, lng: 9.1905, category: 'UNGESAGT', color: '#b5523b',
+      text: 'Wir saßen auf den Stufen am Brunnen, bis es dunkel war. Ich hab gesagt, mir ist nicht kalt. Mir war kalt. Ich wollte nur nicht, dass du gehst.',
+      created_at: '2026-10-12T21:30:00+02:00' },
+    { id: 's6', recipient: 'Die mit dem Glühweinfleck', location: 'Schlossplatz', lat: 48.7784, lng: 9.1800, category: 'VERPASST', color: '#cfc8bd',
+      text: 'Freitagabend, Weihnachtsmarkt. Ich hab dich angerempelt, und du hast gelacht statt zu schimpfen. Falls du das liest: Der nächste Glühwein geht auf mich.',
+      created_at: '2026-12-02T20:48:00+01:00' }
+  ];
+
+  // =====================================================================
+  // 2. ZUSTAND
+  // =====================================================================
+  let messages = [];
+  const state = { name: '', place: '', category: 'ALLE', spot: null };
+  const $ = (id) => document.getElementById(id);
+
+  // =====================================================================
+  // 3. DATEN (Supabase über die REST-Schnittstelle, ohne Zusatzbibliothek)
+  // =====================================================================
+  async function sb(path, options = {}) {
+    const res = await fetch(SUPABASE_URL + path, {
+      ...options,
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      }
     });
+    if (!res.ok) throw new Error('Supabase ' + res.status + ': ' + await res.text());
+    const raw = await res.text();
+    return raw ? JSON.parse(raw) : null;
+  }
 
-    function onTouch(e) {
-      if (e.touches.length > 0) {
-        lastInput = performance.now();
-        moveLight(e.touches[0].clientX, e.touches[0].clientY);
-        hint.classList.add('gone');
-      }
+  async function loadMessages() {
+    if (!backendReady) {
+      messages = SAMPLE_MESSAGES.slice();
+      $('source-badge').textContent = 'BEISPIELE // DATENBANK NOCH NICHT VERBUNDEN';
+      $('source-badge').className = 'demo-badge';
+      return;
     }
-    document.addEventListener('touchstart', onTouch, { passive: true });
-    document.addEventListener('touchmove', onTouch, { passive: true });
+    try {
+      messages = await sb('/rest/v1/messages?select=id,recipient,location,lat,lng,category,color,text,created_at&order=created_at.desc&limit=1000');
+      $('source-badge').textContent = 'LIVE // ARCHIV VERBUNDEN';
+      $('source-badge').className = '';
+    } catch (err) {
+      console.error(err);
+      messages = SAMPLE_MESSAGES.slice();
+      $('source-badge').textContent = 'ARCHIV GERADE NICHT ERREICHBAR // BEISPIELE';
+      $('source-badge').className = 'demo-badge';
+    }
+  }
 
-    // Solange niemand Maus oder Finger bewegt, wandert das Licht langsam von selbst.
-    // So sieht man auch am Handy, dass im Dunkeln etwas versteckt ist.
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduceMotion) {
-      const start = performance.now();
-      function wander(now) {
-        if (now - lastInput > 4000) {
-          const t = (now - start) / 1000;
-          const x = innerWidth  * (0.5 + 0.42 * Math.sin(t * 0.23));
-          const y = innerHeight * (0.5 + 0.40 * Math.sin(t * 0.31 + 1.2));
-          moveLight(x, y);
-        }
-        requestAnimationFrame(wander);
-      }
-      requestAnimationFrame(wander);
+  async function saveMessage(msg) {
+    if (!backendReady) {
+      // Testmodus: nur lokal anzeigen, nichts wird gespeichert
+      messages.unshift({ ...msg, id: 'local-' + Date.now(), created_at: new Date().toISOString() });
+      return 'local';
+    }
+    await sb('/rest/v1/messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify(msg)
+    });
+    return 'saved';
+  }
+
+  // =====================================================================
+  // 4. HILFSFUNKTIONEN
+  // =====================================================================
+  const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const safeColor = (c) => MOOD_COLORS.includes(c) ? c : '#c88a4b';
+  const placeKey = (m) => norm(m.location).trim();
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+      ' // ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;   // immer textContent: Nutzertext wird nie als HTML ausgeführt
+    return node;
+  }
+
+  function filtered() {
+    const qn = norm(state.name).trim();
+    const qp = norm(state.place).trim();
+    return messages.filter(m =>
+      (state.category === 'ALLE' || m.category === state.category) &&
+      (!qn || norm(m.recipient).includes(qn)) &&
+      (!qp || norm(m.location).includes(qp)) &&
+      (!state.spot || placeKey(m) === state.spot)
+    );
+  }
+
+  // =====================================================================
+  // 5. KACHELN
+  // =====================================================================
+  function renderGrid() {
+    const list = filtered();
+    const grid = $('grid');
+    grid.replaceChildren();
+
+    $('result-count').textContent =
+      list.length === 1 ? '1 NACHRICHT' : `${list.length} NACHRICHTEN`;
+
+    if (!list.length) {
+      grid.append(el('p', 'empty',
+        state.name ? 'Für diesen Namen liegt hier noch nichts. Vielleicht ja bald.' : 'Hier ist es still.'));
+      return;
     }
 
-    // 2. Live-Uhr & Countdown zur Wintersonnenwende (21. Dez)
-    function updateTime() {
-      const now = new Date();
-      document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE');
+    for (const m of list) {
+      const card = el('article', 'msg');
+      card.style.setProperty('--mood', safeColor(m.color));
+      card.dataset.place = placeKey(m);
+      card.tabIndex = 0;
 
-      const solstice = new Date(now.getFullYear(), 11, 21, 21, 50, 0);
-      const diff = solstice - now;
+      const head = el('div', 'msg-head');
+      const to = el('div', 'to');
+      to.append(el('b', null, 'AN:'), document.createTextNode(m.recipient));
+      const loc = el('div');
+      loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
+      head.append(to, loc);
 
-      if (diff > 0) {
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const mins = Math.floor((diff / 1000 / 60) % 60);
-        document.getElementById('countdown').textContent = `NOCH ${days}T ${hours}H ${mins}M BIS ZUR TIEFSTEN NACHT`;
-      } else {
-        document.getElementById('countdown').textContent = `DIE WENDE HAT BEGONNEN`;
-      }
+      card.append(
+        el('span', 'tag', m.category),
+        head,
+        el('div', 'bubble', m.text),
+        (() => {
+          const foot = el('div', 'msg-foot');
+          foot.append(el('span', null, formatDate(m.created_at)), el('span', null, '✓ ZUGESTELLT'));
+          return foot;
+        })()
+      );
+
+      const focusOnMap = () => {
+        const g = groups.get(placeKey(m));
+        if (g && map) { map.flyTo([g.lat, g.lng], Math.max(map.getZoom(), 14), { duration: 0.8 }); g.marker.openTooltip(); }
+      };
+      card.addEventListener('click', focusOnMap);
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter') focusOnMap(); });
+      grid.append(card);
     }
-    setInterval(updateTime, 1000);
-    updateTime();
+  }
 
-    // 3. Archiv & Zähler über Supabase
-    // Beides sind öffentliche Werte (Project URL + publishable/anon key) und dürfen im Code stehen.
-    // Die Datenbank erlaubt Besuchern nur Schreiben, kein Lesen (siehe supabase/setup.sql).
-    const SUPABASE_URL = '';   // z. B. https://abcdefgh.supabase.co
-    const SUPABASE_KEY = '';   // publishable key (sb_publishable_...) oder anon key
-    const backendReady = Boolean(SUPABASE_URL && SUPABASE_KEY);
+  // =====================================================================
+  // 6. KARTE
+  // =====================================================================
+  let map = null;
+  let markerLayer = null;
+  let pickMarker = null;
+  const groups = new Map();
 
-    // Ohne Datenbank bleibt alles beim alten Versprechen: nichts wird gespeichert.
-    // Erst wenn URL und Key eingetragen sind, erscheinen Häkchen, Zähler und die neuen Texte.
-    if (backendReady) {
-      document.getElementById('storage-note').textContent =
-        'Es wird ausgelöscht. Nur wenn du es selbst ins Archiv gibst, bleibt eine Abschrift.';
-      document.getElementById('footer-note').innerHTML =
-        'NICHTS BLEIBT, AUSSER DU WILLST ES // <a href="datenschutz.html">DATENSCHUTZ</a>';
+  function initMap() {
+    if (!window.L) {
+      $('map-label').textContent = 'KARTE KONNTE NICHT GELADEN WERDEN';
+      return;
+    }
+    map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([48.7758, 9.1829], 13);
+    if (CARTO_TILE_URL) {
+      L.tileLayer(CARTO_TILE_URL, {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
     } else {
-      document.getElementById('archive-opt').classList.add('unavailable');
+      // OpenStreetMap, per CSS-Filter nachtschwarz eingefärbt (siehe .osm-dark)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        className: 'osm-dark',
+        maxZoom: 19
+      }).addTo(map);
+    }
+    markerLayer = L.layerGroup().addTo(map);
+
+  }
+
+  function markerIcon(count, extraClass = '') {
+    return L.divIcon({
+      className: 'glow-marker ' + extraClass,
+      html: '<span class="ring"></span><span class="core"></span>' + (count > 1 ? `<span class="count">${count}</span>` : ''),
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+  }
+
+  function popupContent(g) {
+    const wrap = el('div');
+    wrap.append(el('div', 'pop-title', g.location.toUpperCase() + ' // ' + g.items.length));
+    for (const m of g.items.slice(0, 8)) {
+      const item = el('div', 'pop-item');
+      item.append(el('div', 'who', m.category + ' · AN: ' + m.recipient), el('div', 'txt', m.text));
+      wrap.append(item);
+    }
+    if (g.items.length > 8) wrap.append(el('div', 'pop-item', `+ ${g.items.length - 8} weitere in der Liste`));
+    return wrap;
+  }
+
+  function renderMarkers() {
+    if (!map) return;
+    markerLayer.clearLayers();
+    groups.clear();
+
+    // Nach Kategorie filtern, aber nicht nach Ort: Die Karte soll alle Orte zeigen
+    const visible = messages.filter(m =>
+      (state.category === 'ALLE' || m.category === state.category) &&
+      (!state.name || norm(m.recipient).includes(norm(state.name).trim())) &&
+      Number.isFinite(+m.lat) && Number.isFinite(+m.lng));
+
+    for (const m of visible) {
+      const key = placeKey(m);
+      if (!groups.has(key)) groups.set(key, { location: m.location, lat: +m.lat, lng: +m.lng, items: [] });
+      groups.get(key).items.push(m);
     }
 
-    async function supabase(path, body) {
-      const res = await fetch(SUPABASE_URL + path, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY,
-          'Content-Type': 'application/json',
-          // Beim Archiv nichts zurückgeben lassen: Besucher dürfen dort nicht lesen
-          ...(path.startsWith('/rest/v1/archive') ? { 'Prefer': 'return=minimal' } : {})
-        },
-        body: JSON.stringify(body || {})
-      });
-      if (!res.ok) throw new Error('Supabase ' + res.status);
-      const raw = await res.text();
-      return raw ? JSON.parse(raw) : null;
+    for (const [key, g] of groups) {
+      const marker = L.marker([g.lat, g.lng], { icon: markerIcon(g.items.length), keyboard: true, title: g.location });
+      marker.bindTooltip(`${g.location} · ${g.items.length} ${g.items.length === 1 ? 'Nachricht' : 'Nachrichten'}`,
+        { direction: 'top', offset: [0, -14] });
+      marker.bindPopup(() => popupContent(g), { maxWidth: 280 });
+      marker.on('click', () => selectSpot(key, g.location));
+      marker.on('mouseover', () => highlightCards(key, true));
+      marker.on('mouseout', () => highlightCards(key, false));
+      marker.addTo(markerLayer);
+      g.marker = marker;
+    }
+  }
+
+  function highlightCards(key, on) {
+    document.querySelectorAll('.msg').forEach(c => c.classList.toggle('active', on && c.dataset.place === key));
+  }
+
+  function selectSpot(key, label) {
+    state.spot = key;
+    const chip = $('place-chip');
+    chip.textContent = '✕ ' + label.toUpperCase();
+    chip.hidden = false;
+    renderGrid();
+  }
+
+  // =====================================================================
+  // 7. SUCHE & FILTER
+  // =====================================================================
+  function refresh() { renderGrid(); renderMarkers(); }
+
+  $('q-name').addEventListener('input', (e) => { state.name = e.target.value; refresh(); });
+  $('q-place').addEventListener('input', (e) => { state.place = e.target.value; renderGrid(); });
+  document.querySelectorAll('.chip[data-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.category = btn.dataset.cat;
+      document.querySelectorAll('.chip[data-cat]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      refresh();
+    });
+  });
+  $('place-chip').addEventListener('click', () => {
+    state.spot = null;
+    $('place-chip').hidden = true;
+    if (map) map.closePopup();
+    renderGrid();
+  });
+
+  // =====================================================================
+  // 8. VERFASSEN
+  // =====================================================================
+  const CUSTOM = '__custom__';
+  let picked = null;   // { lat, lng } von einem Kartenklick
+
+  function buildForm() {
+    const sel = $('f-spot');
+    sel.append(new Option('Ort wählen ...', ''));
+    SPOTS.forEach(s => sel.append(new Option(s.name, s.name)));
+    sel.append(new Option('Anderer Ort / Klick auf die Karte', CUSTOM));
+
+    MOODS.forEach((m, i) => {
+      const label = el('label');
+      label.title = m.name;
+      const input = el('input');
+      input.type = 'radio'; input.name = 'mood'; input.value = m.color; input.checked = i === 0;
+      input.setAttribute('aria-label', m.name);
+      const dot = el('span');
+      dot.style.setProperty('--c', m.color);
+      label.append(input, dot);
+      $('colors').append(label);
+    });
+  }
+
+  function setPickedPlace(latlng) {
+    picked = { lat: +latlng.lat.toFixed(5), lng: +latlng.lng.toFixed(5) };
+    $('f-spot').value = CUSTOM;
+    $('custom-place-field').hidden = false;
+    $('place-hint').textContent = `Punkt gesetzt (${picked.lat}, ${picked.lng}). Gib dem Ort noch einen Namen.`;
+    $('place-hint').classList.add('picked');
+    if (pickMarker) pickMarker.remove();
+    pickMarker = L.marker([picked.lat, picked.lng], { icon: markerIcon(0, 'pick-marker') }).addTo(map);
+    $('f-place').focus();
+  }
+
+  function resetForm() {
+    $('compose-form').reset();
+    $('colors').querySelector('input').checked = true;
+    $('custom-place-field').hidden = true;
+    $('place-hint').textContent = 'Oder setz den Ort selbst:';
+    $('place-hint').classList.remove('picked');
+    $('form-msg').textContent = '';
+    $('f-count').textContent = '0 / 600';
+    picked = null;
+    if (pickMarker) { pickMarker.remove(); pickMarker = null; }
+  }
+
+  $('f-spot').addEventListener('change', (e) => {
+    $('custom-place-field').hidden = e.target.value !== CUSTOM;
+  });
+  $('f-text').addEventListener('input', (e) => { $('f-count').textContent = `${e.target.value.length} / 600`; });
+
+  $('open-compose').addEventListener('click', () => {
+    resetForm();
+    $('compose').showModal();
+  });
+  function closeCompose() {
+    $('compose').close();
+  }
+  $('cancel-compose').addEventListener('click', closeCompose);
+  $('compose').addEventListener('close', () => {
+    if (picking) return;   // Dialog ist nur kurz zu, weil ein Punkt gewählt wird
+    if (pickMarker) { pickMarker.remove(); pickMarker = null; }
+  });
+
+  // Ein modaler Dialog blockiert die Karte. Damit man trotzdem auf die Karte klicken kann,
+  // wird der Dialog beim Ortswählen kurz ausgeblendet.
+  let picking = false;
+  $('pick-on-map').addEventListener('click', () => {
+    if (!map) return;
+    picking = true;
+    $('compose').close();
+    $('map-label').textContent = 'KLICK JETZT AUF DEN ORT IN DER KARTE';
+    $('map-label').classList.add('pick');
+    map.getContainer().scrollIntoView({ behavior: 'smooth', block: 'center' });
+    map.once('click', (e) => {
+      picking = false;
+      $('map-label').textContent = 'KARTE // KLICK AUF EINEN PUNKT';
+      $('map-label').classList.remove('pick');
+      $('compose').showModal();
+      setPickedPlace(e.latlng);
+    });
+  });
+
+  $('compose-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formMsg = $('form-msg');
+    const category = new FormData(e.target).get('category');
+    const recipient = $('f-recipient').value.trim();
+    const text = $('f-text').value.trim();
+    const color = safeColor(new FormData(e.target).get('mood'));
+    const spotVal = $('f-spot').value;
+
+    let location, lat, lng;
+    if (spotVal && spotVal !== CUSTOM) {
+      const s = SPOTS.find(x => x.name === spotVal);
+      location = s.name; lat = s.lat; lng = s.lng;
+    } else if (spotVal === CUSTOM) {
+      location = $('f-place').value.trim();
+      if (!picked) { formMsg.textContent = 'Klick noch auf die Karte, damit der Ort einen Punkt bekommt.'; return; }
+      lat = picked.lat; lng = picked.lng;
     }
 
-    function showCount(n) {
-      if (typeof n !== 'number' || n < 1) return;
-      const word = n === 1 ? 'LAST IST' : 'LASTEN SIND';
-      document.getElementById('burn-count').textContent =
-        `${n.toLocaleString('de-DE')} ${word} SCHON IM DUNKEL`;
-    }
+    if (!recipient) { formMsg.textContent = 'An wen geht die Nachricht?'; return; }
+    if (!location) { formMsg.textContent = 'Wo war das?'; return; }
+    if (!text) { formMsg.textContent = 'Die Nachricht ist noch leer.'; return; }
 
-    if (backendReady) {
-      supabase('/rest/v1/rpc/get_burns').then(showCount).catch(() => {});
-    }
-
-    // 4. Gedanken verbrennen + Geheimes Passwort
-    function burnThought() {
-      const input = document.getElementById('secret-input');
-      const status = document.getElementById('status-msg');
-      const text = input.value.trim();
-
-      if (!text) {
-        status.textContent = "DIE LEERE KANN NICHT VERBRANNT WERDEN.";
-        return;
+    $('submit-compose').disabled = true;
+    formMsg.textContent = 'WIRD ZUGESTELLT ...';
+    try {
+      const result = await saveMessage({ recipient, location, lat, lng, category, color, text });
+      closeCompose();
+      if (result === 'local') {
+        $('source-badge').textContent = 'TESTMODUS // NACHRICHT NUR LOKAL ANGEZEIGT';
+        refresh();
+      } else {
+        $('source-badge').textContent = 'ZUGESTELLT // SICHTBAR NACH FREIGABE';
       }
-
-      // Easter Egg: Wenn jemand das versteckte Wort aus dem Dunkeln eintippt
-      if (text.toUpperCase() === "SOLSTIZ") {
-        document.getElementById('flashlight').style.opacity = '0';
-        status.style.color = '#c88a4b';
-        status.textContent = "ZUGANG GEWÄHRT. DIE SCHATTEN WEICHEN.";
-        input.value = "";
-        return;
-      }
-
-      const check = document.getElementById('archive-check');
-      const toArchive = backendReady && check.checked;
-      let archived = Promise.resolve(false);
-
-      if (backendReady) {
-        if (toArchive) {
-          archived = supabase('/rest/v1/archive', { text }).then(() => true).catch(() => false);
-        }
-        supabase('/rest/v1/rpc/increment_burns').then(showCount).catch(() => {});
-      }
-
-      input.classList.add('burn-effect');
-      status.textContent = "ZERFÄLLT ZU ASCHE...";
-
-      setTimeout(async () => {
-        input.value = "";
-        input.classList.remove('burn-effect');
-        check.checked = false;
-        if (!toArchive) {
-          status.textContent = "AUSGELÖSCHT. ES EXISTIERT NICHT MEHR.";
-        } else if (await archived) {
-          status.textContent = "AUSGELÖSCHT. EINE ABSCHRIFT LIEGT IM ARCHIV.";
-        } else {
-          status.textContent = "AUSGELÖSCHT. INS ARCHIV HAT ES DIESMAL NICHT GEREICHT.";
-        }
-      }, 1600);
+    } catch (err) {
+      console.error(err);
+      formMsg.textContent = 'Das hat nicht geklappt. Versuch es gleich noch mal.';
+    } finally {
+      $('submit-compose').disabled = false;
     }
+  });
+
+  // =====================================================================
+  // 9. UHR & START
+  // =====================================================================
+  function tick() { $('clock').textContent = new Date().toLocaleTimeString('de-DE'); }
+  setInterval(tick, 1000); tick();
+
+  (async function start() {
+    buildForm();
+    initMap();
+    await loadMessages();
+    refresh();
+  })();
   </script>
 </body>
 </html>
