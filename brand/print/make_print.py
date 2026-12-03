@@ -497,7 +497,8 @@ JOBS = [
     ('Ungefuehlt-4_Zwei-Haelften', u4, '54.8mm', (207, 207)),
 ]
 # Ausgewählt für den Druck (Dezember 2026)
-ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Punkt': 'Sticker-B_Hier-verpasst'}
+ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Punkt': 'Sticker-B_Hier-verpasst',
+         'Ungefuehlt-2_Siegel': 'Sticker-C_Ungefuehlt-Siegel'}
 GS = '/opt/homebrew/bin/gs'
 ICC = '/opt/homebrew/opt/ghostscript/share/ghostscript/iccprofiles/default_cmyk.icc'
 def to_pdfx1a(src, dst, title):
