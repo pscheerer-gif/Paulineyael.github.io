@@ -227,7 +227,7 @@
     }
     .msg-foot {
       display: flex; justify-content: space-between;
-      font-size: 0.62rem; letter-spacing: 0.15em; color: var(--fog-dark);
+      font-size: 0.62rem; letter-spacing: 0.15em; color: var(--fog);
     }
     .empty { color: var(--fog-dark); font-size: 0.8rem; letter-spacing: 0.1em; padding: 2rem 0; }
 
@@ -596,7 +596,7 @@
       return;
     }
     try {
-      messages = await sb('/rest/v1/messages?select=id,recipient,location,lat,lng,category,color,text,created_at&order=created_at.desc&limit=1000');
+      messages = await sb('/rest/v1/messages?select=id,recipient,location,lat,lng,category,color,text,created_at,published_at&order=published_at.desc.nullslast,created_at.desc&limit=1000');
       $('source-badge').textContent = 'LIVE // ARCHIV VERBUNDEN';
       $('source-badge').className = '';
     } catch (err) {
@@ -634,8 +634,8 @@
   function formatDate(iso) {
     const d = new Date(iso);
     if (isNaN(d)) return '';
-    return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
-      ' // ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) +
+      ' // ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }) + ' UHR';
   }
 
   function el(tag, className, text) {
@@ -692,7 +692,7 @@
         el('div', 'bubble', m.text),
         (() => {
           const foot = el('div', 'msg-foot');
-          foot.append(el('span', null, formatDate(m.created_at)), el('span', null, '✓ ZUGESTELLT'));
+          foot.append(el('span', null, 'VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at)), el('span', null, '✓'));
           return foot;
         })()
       );
@@ -1032,6 +1032,8 @@
   });
 
   (async function start() {
+    // Zählt nur den Aufruf (eine Zahl pro Tag). Keine IP, kein Cookie.
+    if (backendReady) sb('/rest/v1/rpc/count_view', { method: 'POST', body: '{}' }).catch(() => {});
     buildForm();
     initMap();
     await loadMessages();

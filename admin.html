@@ -47,6 +47,18 @@
     .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
     .empty { color: #5e5952; padding: 2rem 0; }
     [hidden] { display: none !important; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 1rem 0 2rem; }
+    .tile { background: #0f0e0d; border: 1px solid #23211f; padding: 0.8rem 0.9rem; }
+    .tile .num { font-family: 'Cormorant Garamond', serif; font-size: 2rem; line-height: 1.1; color: #d4cfc7; }
+    .tile .cap { font-size: 0.65rem; letter-spacing: 0.15em; color: #5e5952; }
+    .stats h2 { font-size: 0.72rem; letter-spacing: 0.2em; color: #c88a4b; font-weight: 400; margin: 1.8rem 0 0.7rem; }
+    .bars { display: grid; gap: 0.25rem; }
+    .bar-row { display: grid; grid-template-columns: 7.5rem 1fr 3rem; gap: 0.6rem; align-items: center; font-size: 0.72rem; }
+    .bar-row .lab { color: #8a847c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-row .track { height: 0.7rem; background: #141312; }
+    .bar-row .fill { height: 100%; background: #c88a4b; min-width: 1px; }
+    .bar-row .val { text-align: right; color: #d4cfc7; }
+    .stats .note { font-size: 0.7rem; color: #5e5952; margin-top: 0.4rem; }
   </style>
 </head>
 <body>
@@ -67,6 +79,7 @@
         <button class="ghost active" data-view="pending" type="button">ZU PRÜFEN <span id="count-pending"></span></button>
         <button class="ghost" data-view="published" type="button">VERÖFFENTLICHT <span id="count-published"></span></button>
         <button class="ghost" data-view="feedback" type="button">FEEDBACK <span id="count-feedback"></span></button>
+        <button class="ghost" data-view="stats" type="button">STATISTIK</button>
         <span class="spacer"></span>
         <button class="ghost" id="reload" type="button">NEU LADEN</button>
         <button class="ghost" id="logout" type="button">ABMELDEN</button>
@@ -87,6 +100,7 @@
   let session = null;
   let messages = [];
   let feedback = [];
+  let views = [];
   let view = 'pending';
 
   // Die Anmeldung gilt nur in diesem Tab. Schließt du ihn, bist du abgemeldet.
@@ -144,6 +158,7 @@
       api('/rest/v1/messages?select=id,created_at,recipient,location,category,color,text,approved&order=created_at.desc&limit=1000'),
       api('/rest/v1/feedback?select=id,created_at,text,seen&order=created_at.desc&limit=500')
     ]);
+    views = await api('/rest/v1/page_views?select=day,views&order=day.desc&limit=400');
     statusEl.textContent = '';
     render();
   }
@@ -158,6 +173,7 @@
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     const list = $('list');
     list.replaceChildren();
+    if (view === 'stats') { list.append(statsView()); return; }
     if (view === 'feedback') {
       if (!feedback.length) {
         const p = document.createElement('p');
@@ -217,6 +233,87 @@
     actions.append(toggle, del);
     el.append(meta, text, actions);
     return el;
+  }
+
+  // ---------- Statistik ----------
+  const berlinDay = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });   // JJJJ-MM-TT
+  const shortDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function tile(num, cap) {
+    const t = el('div', 'tile');
+    t.append(el('div', 'num', String(num)), el('div', 'cap', cap));
+    return t;
+  }
+
+  function bars(rows) {
+    const box = el('div', 'bars');
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    for (const [label, value] of rows) {
+      const row = el('div', 'bar-row');
+      const track = el('div', 'track');
+      const fill = el('div', 'fill');
+      fill.style.width = (value / max * 100) + '%';
+      track.append(fill);
+      row.append(el('span', 'lab', label), track, el('span', 'val', String(value)));
+      box.append(row);
+    }
+    return box;
+  }
+
+  function lastDays(n) {
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) out.push(berlinDay(Date.now() - i * 86400000));
+    return out;
+  }
+
+  function statsView() {
+    const wrap = el('section', 'stats');
+    const today = berlinDay(Date.now());
+    const days7 = lastDays(7), days14 = lastDays(14), days30 = lastDays(30);
+    const viewsBy = Object.fromEntries(views.map((v) => [v.day, v.views]));
+    const sumViews = (days) => days.reduce((a, d) => a + (viewsBy[d] || 0), 0);
+    const msgDay = messages.map((m) => berlinDay(m.created_at));
+    const countMsgs = (days) => msgDay.filter((d) => days.includes(d)).length;
+
+    wrap.append(el('h2', null, 'SEITENAUFRUFE'));
+    const t1 = el('div', 'tiles');
+    t1.append(tile(viewsBy[today] || 0, 'HEUTE'), tile(sumViews(days7), 'LETZTE 7 TAGE'), tile(sumViews(days30), 'LETZTE 30 TAGE'),
+      tile(views.reduce((a, v) => a + v.views, 0), 'GESAMT'));
+    wrap.append(t1, bars(days14.slice().reverse().map((d) => [shortDay(d), viewsBy[d] || 0])));
+    wrap.append(el('p', 'note', 'Gezählt wird jedes Laden der Startseite, auch Neuladen. Ohne IP und ohne Cookie, deshalb keine Besucherzahl.'));
+
+    wrap.append(el('h2', null, 'NACHRICHTEN'));
+    const t2 = el('div', 'tiles');
+    t2.append(tile(countMsgs([today]), 'HEUTE'), tile(countMsgs(days7), 'LETZTE 7 TAGE'),
+      tile(messages.filter((m) => m.approved).length, 'VERÖFFENTLICHT'), tile(messages.filter((m) => !m.approved).length, 'ZU PRÜFEN'));
+    wrap.append(t2);
+
+    wrap.append(el('h2', null, 'NACHRICHTEN PRO TAG (14 TAGE)'));
+    wrap.append(bars(days14.slice().reverse().map((d) => [shortDay(d), msgDay.filter((x) => x === d).length])));
+
+    const byPlace = {};
+    for (const m of messages) byPlace[m.location] = (byPlace[m.location] || 0) + 1;
+    const places = Object.entries(byPlace).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    wrap.append(el('h2', null, 'WO (TOP 15 ORTE)'));
+    wrap.append(places.length ? bars(places) : el('p', 'note', 'Noch keine Nachrichten.'));
+
+    const byCat = { UNGESAGT: 0, VERPASST: 0 };
+    for (const m of messages) byCat[m.category] = (byCat[m.category] || 0) + 1;
+    wrap.append(el('h2', null, 'KATEGORIE'));
+    wrap.append(bars(Object.entries(byCat)));
+
+    const byHour = Array.from({ length: 24 }, () => 0);
+    for (const m of messages) byHour[Number(new Date(m.created_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', hour12: false })) % 24]++;
+    wrap.append(el('h2', null, 'UHRZEIT'));
+    wrap.append(bars(byHour.map((v, h) => [String(h).padStart(2, '0') + ':00', v])));
+    return wrap;
   }
 
   function feedbackCard(f) {

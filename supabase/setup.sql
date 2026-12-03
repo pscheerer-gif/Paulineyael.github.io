@@ -188,3 +188,35 @@ end;
 $$;
 revoke all on function public.submit_feedback(text) from public;
 grant execute on function public.submit_feedback(text) to anon;
+
+-- Statistik: Seitenaufrufe der Startseite, nur eine Zahl pro Tag (keine IP, kein Cookie)
+create table if not exists public.page_views (day date primary key, views integer not null default 0);
+alter table public.page_views enable row level security;
+revoke all on public.page_views from anon, authenticated;
+grant select on public.page_views to authenticated;
+drop policy if exists "Admin liest Aufrufe" on public.page_views;
+create policy "Admin liest Aufrufe" on public.page_views for select to authenticated using (public.is_admin());
+create or replace function public.count_view() returns void language sql security definer set search_path = '' as $$
+insert into public.page_views (day, views) values ((now() at time zone 'Europe/Berlin')::date, 1) on conflict (day) do update set views = public.page_views.views + 1;
+$$;
+revoke all on function public.count_view() from public;
+grant execute on function public.count_view() to anon;
+
+-- Veröffentlichungszeit: setzt nur die Datenbank (beim sofortigen Veröffentlichen oder bei deiner Freigabe)
+alter table public.messages add column if not exists published_at timestamptz;
+update public.messages set published_at = created_at where approved and published_at is null;
+create or replace function public.set_published_at() returns trigger language plpgsql set search_path = '' as $$
+begin
+if new.approved and (tg_op = 'INSERT' or not old.approved) then
+new.published_at := now();
+elsif tg_op = 'UPDATE' and new.approved then
+new.published_at := old.published_at;
+else
+new.published_at := null;
+end if;
+return new;
+end;
+$$;
+revoke all on function public.set_published_at() from public, anon, authenticated;
+drop trigger if exists messages_published_at on public.messages;
+create trigger messages_published_at before insert or update on public.messages for each row execute function public.set_published_at();
