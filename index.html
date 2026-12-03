@@ -121,6 +121,13 @@
       background: rgba(8, 8, 8, 0.85); padding: 0.4rem 0.7rem; border: 1px solid var(--line);
       pointer-events: none;
     }
+    .map-toggle {
+      position: absolute; right: 1rem; bottom: 1rem; z-index: 500;
+      font: inherit; font-size: 0.65rem; letter-spacing: 0.2em; color: var(--fog);
+      background: rgba(8, 8, 8, 0.85); padding: 0.4rem 0.7rem; border: 1px solid var(--line); cursor: pointer;
+    }
+    .map-toggle:hover, .map-toggle[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
+    #map.dots-only { background: #050505; }
     .map-label.pick { color: var(--amber); border-color: var(--amber); }
 
     .feed { padding: 1.5rem 2rem 4rem; min-width: 0; }
@@ -229,6 +236,16 @@
       display: flex; justify-content: space-between;
       font-size: 0.62rem; letter-spacing: 0.15em; color: var(--fog);
     }
+    .share-btn {
+      background: none; border: none; padding: 0; font: inherit; font-size: inherit; letter-spacing: inherit;
+      color: var(--fog); cursor: pointer;
+    }
+    .share-btn:hover, .share-btn:focus-visible { color: var(--amber); outline: none; }
+    #random { width: min(620px, calc(100vw - 2rem)); }
+    #random-box { position: relative; }
+    #random-card .msg { cursor: default; transform: none; box-shadow: 0 0 40px -12px var(--mood); }
+    #random-card .bubble { font-size: 1.5rem; }
+    #random-card { margin: 0.4rem 0 1.2rem; }
     .empty { color: var(--fog-dark); font-size: 0.8rem; letter-spacing: 0.1em; padding: 2rem 0; }
 
     .footer-links { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
@@ -334,6 +351,7 @@
       header, .intro, .feed, footer { padding-left: 1.1rem; padding-right: 1.1rem; }
       .layout { grid-template-columns: 1fr; }
       .map-wrap { position: relative; height: 55vh; border-right: none; border-bottom: 1px solid var(--line); }
+      .map-label { bottom: auto; left: auto; top: 1rem; right: 1rem; }
       .search-row { grid-template-columns: 1fr; }
     }
 
@@ -362,6 +380,7 @@
     <div class="map-wrap">
       <div id="map" aria-label="Karte von Stuttgart mit den Orten der Nachrichten"></div>
       <div class="map-label" id="map-label">KARTE // KLICK AUF EINEN PUNKT</div>
+      <button type="button" class="map-toggle" id="map-toggle" aria-pressed="false">NUR PUNKTE</button>
     </div>
 
     <main class="feed">
@@ -371,7 +390,7 @@
             <input type="search" id="q-name" placeholder="Für wen ist es?" autocomplete="off">
           </label>
           <label class="field">ORT
-            <input type="search" id="q-place" placeholder="Wo ist es passiert?" autocomplete="off">
+            <input type="search" id="q-place" placeholder="Marienplatz, Feuersee, HdM …" autocomplete="off">
           </label>
         </div>
         <div class="filter-row" role="group" aria-label="Kategorie">
@@ -380,6 +399,7 @@
           <button class="chip" data-cat="VERPASST" aria-pressed="false">VERPASST</button>
           <button class="chip place" id="place-chip" hidden></button>
           <span class="spacer"></span>
+          <button class="chip" id="open-random" type="button">ZUFALLSNACHRICHT</button>
           <button class="btn" id="open-compose">+ Nachricht schreiben</button>
         </div>
       </div>
@@ -401,6 +421,19 @@
       <a href="datenschutz.html">DATENSCHUTZ</a>
     </div>
   </footer>
+
+  <!-- Zufallsnachricht -->
+  <dialog id="random" aria-labelledby="random-title">
+    <div id="random-box">
+      <button type="button" class="close-x" id="close-random" aria-label="Schließen">&times;</button>
+      <h2 id="random-title">Zufallsnachricht</h2>
+      <div id="random-card"></div>
+      <div class="form-actions">
+        <button type="button" class="link-btn" id="random-share">ALS BILD TEILEN</button>
+        <button type="button" class="btn" id="random-next">Noch eine</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Feedback an die Admin -->
   <dialog id="feedback" aria-labelledby="feedback-title">
@@ -673,28 +706,9 @@
     }
 
     for (const m of list) {
-      const card = el('article', 'msg');
-      card.style.setProperty('--mood', safeColor(m.color));
+      const card = buildCard(m);
       card.dataset.place = placeKey(m);
       card.tabIndex = 0;
-
-      const head = el('div', 'msg-head');
-      const to = el('div', 'to');
-      to.append(el('b', null, 'AN:'), document.createTextNode(m.recipient));
-      const loc = el('div');
-      loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
-      head.append(to, loc);
-
-      card.append(
-        el('span', 'tag', m.category),
-        head,
-        el('div', 'bubble', m.text),
-        (() => {
-          const foot = el('div', 'msg-foot');
-          foot.append(el('span', null, 'VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at)), el('span', null, '✓'));
-          return foot;
-        })()
-      );
 
       const focusOnMap = () => {
         const g = groups.get(placeKey(m));
@@ -706,11 +720,162 @@
     }
   }
 
+  function buildCard(m) {
+    const card = el('article', 'msg');
+    card.style.setProperty('--mood', safeColor(m.color));
+    const head = el('div', 'msg-head');
+    const to = el('div', 'to');
+    to.append(el('b', null, 'AN:'), document.createTextNode(m.recipient));
+    const loc = el('div');
+    loc.append(el('b', null, 'ORT:'), document.createTextNode(m.location));
+    head.append(to, loc);
+    const foot = el('div', 'msg-foot');
+    const share = el('button', 'share-btn', 'BILD ↓');
+    share.type = 'button';
+    share.title = 'Als Bild für Instagram speichern';
+    share.addEventListener('click', (e) => { e.stopPropagation(); shareImage(m); });
+    share.addEventListener('keydown', (e) => e.stopPropagation());
+    foot.append(el('span', null, 'VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at)), share);
+    card.append(el('span', 'tag', m.category), head, el('div', 'bubble', m.text), foot);
+    return card;
+  }
+
+  // ---------- Zufallsnachricht ----------
+  let randomCurrent = null;
+  function showRandom() {
+    const pool = filtered().length ? filtered() : messages;
+    const box = $('random-card');
+    box.replaceChildren();
+    if (!pool.length) {
+      randomCurrent = null;
+      box.append(el('p', 'empty', 'Hier ist es noch still.'));
+      $('random-share').hidden = true;
+      $('random-next').hidden = true;
+      return;
+    }
+    let pick;
+    do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === randomCurrent);
+    randomCurrent = pick;
+    box.append(buildCard(pick));
+    $('random-share').hidden = false;
+    $('random-next').hidden = pool.length < 2;
+  }
+  $('open-random').addEventListener('click', () => { showRandom(); $('random').showModal(); });
+  $('random-next').addEventListener('click', showRandom);
+  $('close-random').addEventListener('click', () => $('random').close());
+  $('random-share').addEventListener('click', () => { if (randomCurrent) shareImage(randomCurrent); });
+
+  // ---------- Teilbild für Instagram (1080 x 1350) ----------
+  function wrapLines(ctx, text, maxWidth) {
+    const lines = [];
+    for (const para of String(text).split('\n')) {
+      let line = '';
+      for (const word of para.split(/\s+/).filter(Boolean)) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width <= maxWidth || !line) line = test;
+        else { lines.push(line); line = word; }
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  async function shareImage(m) {
+    try {
+      await Promise.all([
+        document.fonts.load('60px "Cormorant Garamond"'),
+        document.fonts.load('28px "Space Mono"')
+      ]);
+    } catch (e) { /* dann eben mit Ersatzschrift */ }
+    const W = 1080, H = 1350, P = 96;
+    const mood = safeColor(m.color);
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#080808';
+    ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W / 2, H * 0.52, 0, W / 2, H * 0.52, 620);
+    glow.addColorStop(0, mood + '33');
+    glow.addColorStop(1, '#08080800');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const mono = (size, color) => { ctx.font = size + 'px "Space Mono", monospace'; ctx.fillStyle = color; };
+    const spaced = (text, x, y, spacing) => {
+      ctx.letterSpacing = spacing + 'px';
+      ctx.fillText(text, x, y);
+      ctx.letterSpacing = '0px';
+    };
+
+    // Kopf
+    ctx.beginPath(); ctx.arc(P + 9, P - 9, 9, 0, Math.PI * 2);
+    ctx.fillStyle = mood; ctx.shadowColor = mood; ctx.shadowBlur = 24; ctx.fill(); ctx.shadowBlur = 0;
+    mono(26, '#8a847c'); spaced('STILLE POST // 0711', P + 36, P, 5);
+
+    // Kategorie
+    mono(24, mood);
+    ctx.letterSpacing = '5px';
+    const tagW = ctx.measureText(m.category).width + 36;
+    ctx.letterSpacing = '0px';
+    ctx.strokeStyle = mood; ctx.lineWidth = 2;
+    ctx.strokeRect(W - P - tagW, P - 34, tagW, 48);
+    spaced(m.category, W - P - tagW + 18, P, 5);
+
+    // An / Ort
+    let y = 270;
+    mono(26, '#5e5952'); spaced('AN:', P, y, 4);
+    mono(38, '#d4cfc7'); spaced(String(m.recipient).toUpperCase(), P + 90, y, 3);
+    y += 60;
+    mono(26, '#5e5952'); spaced('ORT:', P, y, 4);
+    mono(30, '#8a847c'); spaced(m.location, P + 90, y, 2);
+
+    // Text: Schrift so groß wie möglich, bis er passt
+    const top = 410, bottom = H - 230, textX = P + 40, maxW = W - textX - P;
+    let size = 72, lines;
+    do {
+      ctx.font = size + 'px "Cormorant Garamond", Georgia, serif';
+      lines = wrapLines(ctx, m.text, maxW);
+      if (lines.length * size * 1.3 <= bottom - top) break;
+      size -= 4;
+    } while (size > 28);
+    const lh = size * 1.3;
+    const blockH = Math.min(lines.length * lh, bottom - top);
+    const ty = top + Math.max(0, (bottom - top - blockH) / 2) * 0.7;
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fillRect(P, ty - 30, W - 2 * P, blockH + 50);
+    ctx.fillStyle = mood;
+    ctx.fillRect(P, ty - 30, 5, blockH + 50);
+    ctx.fillStyle = '#d4cfc7';
+    ctx.textBaseline = 'top';
+    lines.forEach((line, i) => { if ((i + 1) * lh <= bottom - top + lh * 0.3) ctx.fillText(line, textX, ty + i * lh - size * 0.15); });
+    ctx.textBaseline = 'alphabetic';
+
+    // Fuß
+    mono(24, '#8a847c'); spaced('VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at), P, H - 140, 4);
+    mono(22, '#5e5952'); spaced('pscheerer-gif.github.io/Paulineyael.github.io', P, H - P, 1);
+
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'stille-post.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Stille Post // 0711' }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'stille-post.png';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
   // =====================================================================
   // 6. KARTE
   // =====================================================================
   let map = null;
   let markerLayer = null;
+  let tileLayer = null;
   let pickMarker = null;
   const groups = new Map();
 
@@ -727,14 +892,14 @@
       maxBoundsViscosity: 0.8
     }).fitBounds(STUTTGART_BOUNDS);
     if (CARTO_TILE_URL) {
-      L.tileLayer(CARTO_TILE_URL, {
+      tileLayer = L.tileLayer(CARTO_TILE_URL, {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
         subdomains: 'abcd',
         maxZoom: 19
       }).addTo(map);
     } else {
       // OpenStreetMap, per CSS-Filter nachtschwarz eingefärbt (siehe .osm-dark)
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         className: 'osm-dark',
         maxZoom: 19
@@ -743,6 +908,15 @@
     // Stadtgrenze als feiner Rahmen
     L.rectangle(STUTTGART_BOUNDS, { color: '#c88a4b', weight: 1, opacity: 0.25, fill: false, dashArray: '4 6', interactive: false }).addTo(map);
     markerLayer = L.layerGroup().addTo(map);
+
+    // Schalter: Straßenkarte aus, nur die glimmenden Punkte
+    $('map-toggle').addEventListener('click', () => {
+      const on = $('map-toggle').getAttribute('aria-pressed') !== 'true';
+      $('map-toggle').setAttribute('aria-pressed', String(on));
+      $('map-toggle').textContent = on ? 'KARTE ZEIGEN' : 'NUR PUNKTE';
+      $('map').classList.toggle('dots-only', on);
+      if (on) map.removeLayer(tileLayer); else tileLayer.addTo(map);
+    });
 
   }
 
