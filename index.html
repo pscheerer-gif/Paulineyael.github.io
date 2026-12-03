@@ -276,6 +276,9 @@
     .empty { color: var(--fog-dark); font-size: 0.8rem; letter-spacing: 0.1em; padding: 2rem 0; }
 
     .footer-links { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
+    .credit { color: var(--fog-dark); text-transform: none; letter-spacing: .06em; }
+    .credit a { color: var(--fog); text-decoration: none; border-bottom: 1px solid var(--line); }
+    .credit a:hover { color: var(--amber); border-bottom-color: var(--amber); }
     .footer-links .link-btn, .footer-links a { font: inherit; letter-spacing: inherit; color: var(--fog); padding: 0; text-decoration: none; }
     .footer-links .link-btn:hover, .footer-links a:hover { color: var(--amber); }
     #feedback-form { position: relative; }
@@ -475,7 +478,7 @@
   </div>
 
   <footer>
-    <div>UNGESAGT // 0711</div>
+    <div>UNGESAGT // 0711 <span class="credit">· Inspiriert von <a href="https://theunsentproject.com" target="_blank" rel="noopener noreferrer">The Unsent Project</a> von Rora Blue</span></div>
     <div class="footer-links">
       <button type="button" class="link-btn" id="open-mailbox">BRIEFKASTEN</button>
       <button type="button" class="link-btn" id="open-feedback">FEEDBACK</button>

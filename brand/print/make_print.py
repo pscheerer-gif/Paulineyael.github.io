@@ -285,6 +285,57 @@ b4 = sticker(f'''
 <p class="mono" style="font-size:5.4pt;color:{TINTE};margin-top:1.8mm">Vielleicht dich. Lies nach.</p>''', FLIEDER, '.c{left:4mm;width:46mm}')
 
 
+
+# ---------------------------------------------------------------- Fernwirkung: Hook groß, QR für die Nähe
+# Gedanke: Aus 2–3 m Entfernung liest man nur die Headline. Sie nimmt deshalb fast die halbe Fläche ein.
+# Der QR-Code bleibt mit gut 21 mm groß genug zum Scannen, sobald jemand näher kommt.
+LUPE_T = (f'<svg viewBox="0 0 10 10" style="width:4.2mm;height:4.2mm;flex:none"><circle cx="4.2" cy="4.2" r="3" fill="none" stroke="{TINTE}" stroke-width="1.3"/>'
+          f'<line x1="6.4" y1="6.4" x2="9.2" y2="9.2" stroke="{TINTE}" stroke-width="1.5" stroke-linecap="round"/></svg>')
+
+# F1 · Suchfeld XL (Abendblau)
+f1 = sticker(f'''
+<div style="display:flex;align-items:center;gap:2mm;width:46mm;background:#ffffff;border-radius:4.5mm;padding:2.4mm 3mm;text-align:left;box-shadow:0 .6mm 0 rgba(22,18,15,.25)">
+  {LUPE_T}
+  <p class="serif" style="font-size:17pt;line-height:.95;color:{TINTE}">Such deinen <i>Namen</i><span style="display:inline-block;width:.6mm;height:5mm;background:{TINTE};margin-left:.8mm;vertical-align:-.6mm"></span></p>
+</div>
+<div style="display:flex;gap:2.4mm;align-items:center;width:46mm;margin-top:2.6mm;text-align:left">
+  {qr_tile(21.5, bg='#ffffff', pad=1.3)}
+  <p class="mono" style="font-size:5.4pt;line-height:1.45;color:{TINTE}">{SUCH_TEXT}</p>
+</div>''', ABENDBLAU, '.c{left:4mm;width:46mm}')
+
+# F2 · Große Schrift XL (Abendblau)
+f2 = sticker(f'''
+<p class="serif" style="font-size:27pt;line-height:.82;color:{TINTE};width:46mm;text-align:left;letter-spacing:-.01em">Such<br>deinen<br><i>Namen.</i></p>
+<div style="display:flex;gap:2.4mm;align-items:flex-end;width:46mm;margin-top:2.4mm;text-align:left">
+  <p class="mono" style="font-size:5.2pt;line-height:1.45;color:{TINTE};flex:1">{SUCH_TEXT}</p>
+  {qr_tile(21, bg='#ffffff', pad=1.3)}
+</div>''', ABENDBLAU, '.c{left:4mm;width:46mm;align-items:flex-start}')
+
+# F3 · Abfahrtstafel XL (Nacht, Leuchtschrift)
+f3 = sticker(f'''
+<div style="width:46mm;background:#141210;border:.3mm solid {LINIE};border-radius:1.8mm;padding:2.2mm 2.6mm;text-align:left">
+  <p class="mono" style="font-size:11.5pt;line-height:1.08;color:{HONIG};text-transform:uppercase;letter-spacing:.02em;text-shadow:0 0 1.8mm rgba(227,163,95,.8)">Hier hat jemand<br>jemanden<br>verpasst.</p>
+</div>
+<div style="display:flex;gap:2.4mm;align-items:center;width:46mm;margin-top:2.4mm;text-align:left">
+  {qr_tile(21.5)}
+  <p class="mono" style="font-size:6pt;line-height:1.4;color:{SCHRIFT}">Vielleicht dich.<br>Lies nach. {GLOW}</p>
+</div>''', NACHT, '.c{left:4mm;width:46mm}')
+
+# F4 · Hier-Punkt XL (Nacht)
+f4 = sticker(f'''
+<div style="display:flex;align-items:flex-end;gap:2.2mm;width:46mm">
+  <p class="serif" style="font-size:46pt;line-height:.74;color:{SCHRIFT};font-style:italic;letter-spacing:-.02em">Hier</p>
+  <span style="display:inline-block;width:5mm;height:5mm;border-radius:50%;background:{KORALLE};box-shadow:0 0 0 1.5mm rgba(239,138,111,.22),0 0 4mm 1.4mm rgba(239,138,111,.75);flex:none;margin-bottom:1.2mm"></span>
+</div>
+<div style="display:flex;gap:2.6mm;align-items:center;width:46mm;margin-top:3mm;text-align:left">
+  {qr_tile(21.5)}
+  <div>
+    <p class="serif" style="font-size:12.5pt;line-height:1;color:{SCHRIFT}">hat jemand jemanden verpasst.</p>
+    <p class="mono" style="font-size:5.2pt;line-height:1.4;color:{NEBEL};margin-top:1.6mm">Vielleicht dich. Lies nach.</p>
+  </div>
+</div>''', NACHT, '.c{left:4mm;width:46mm;align-items:flex-start}')
+
+
 JOBS = [
     ('Plakat-1_Gesucht_Abreisszettel', gesucht, '210mm', (794, 1123)),
     ('Plakat-2_Nicht-zugestellt_dunkel', zugestellt, '210mm', (794, 1123)),
@@ -302,6 +353,10 @@ JOBS = [
     ('Verpasst-B_Hier-Punkt', b2, '54mm', (204, 204)),
     ('Verpasst-C_Chatblase', b3, '54mm', (204, 204)),
     ('Verpasst-D_Pfeil', b4, '54mm', (204, 204)),
+    ('XL-1_Suchfeld', f1, '54mm', (204, 204)),
+    ('XL-2_Such-deinen-Namen', f2, '54mm', (204, 204)),
+    ('XL-3_Abfahrtstafel', f3, '54mm', (204, 204)),
+    ('XL-4_Hier-Punkt', f4, '54mm', (204, 204)),
 ]
 for name, html, _, (w, h) in JOBS:
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
