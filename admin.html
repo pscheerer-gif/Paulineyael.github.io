@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin // STILLE POST 0711</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#080808">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400; font-display: swap;
+      src: url('fonts/cormorant-garamond-400-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 400; font-display: swap;
+      src: url('fonts/space-mono-400-normal.woff2') format('woff2'); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #080808; color: #b8b2a9; font-family: 'Space Mono', monospace; font-size: 0.85rem;
+      line-height: 1.7; padding: 2.5rem 1.2rem 4rem; }
+    main { max-width: 760px; margin: 0 auto; }
+    a { color: #c88a4b; }
+    .back { font-size: 0.75rem; letter-spacing: 0.2em; text-decoration: none; }
+    h1 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 2.4rem; letter-spacing: 0.06em;
+      color: #d4cfc7; margin: 1.6rem 0 1.2rem; }
+    .label { display: block; font-size: 0.7rem; letter-spacing: 0.2em; color: #5e5952; margin: 1rem 0 0.3rem; }
+    input { width: 100%; background: #0f0e0d; border: 1px solid #23211f; color: #d4cfc7; font: inherit;
+      padding: 0.7rem 0.8rem; }
+    input:focus { outline: none; border-color: #c88a4b; }
+    button { background: none; border: 1px solid #c88a4b; color: #c88a4b; font: inherit; font-size: 0.72rem;
+      letter-spacing: 0.18em; padding: 0.55rem 0.9rem; cursor: pointer; }
+    button:hover { background: #c88a4b; color: #080808; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.danger { border-color: #8a3b32; color: #c9675b; }
+    button.danger:hover { background: #8a3b32; color: #f0e6e0; }
+    button.ghost { border-color: #23211f; color: #8a847c; }
+    button.ghost.active { border-color: #c88a4b; color: #c88a4b; }
+    #login-form button { margin-top: 1.4rem; width: 100%; }
+    #status { min-height: 1.4rem; margin-top: 1rem; color: #c88a4b; }
+    .bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.4rem; }
+    .bar .spacer { flex: 1; }
+    .who { font-size: 0.72rem; color: #5e5952; }
+    .card { background: #0f0e0d; border: 1px solid #23211f; border-top: 3px solid #c88a4b; padding: 1rem 1.1rem;
+      margin-bottom: 1rem; }
+    .meta { font-size: 0.72rem; letter-spacing: 0.1em; color: #8a847c; }
+    .meta b { font-weight: 400; color: #5e5952; margin-right: 0.4rem; }
+    .text { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; line-height: 1.35; color: #d4cfc7;
+      margin: 0.8rem 0 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .empty { color: #5e5952; padding: 2rem 0; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← ZURÜCK ZUM ARCHIV</a>
+    <h1>Admin</h1>
+
+    <form id="login-form" hidden>
+      <label class="label" for="email">E-MAIL</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label class="label" for="password">PASSWORT</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">ANMELDEN</button>
+    </form>
+
+    <section id="panel" hidden>
+      <div class="bar">
+        <button class="ghost active" data-view="pending" type="button">ZU PRÜFEN <span id="count-pending"></span></button>
+        <button class="ghost" data-view="published" type="button">VERÖFFENTLICHT <span id="count-published"></span></button>
+        <span class="spacer"></span>
+        <button class="ghost" id="reload" type="button">NEU LADEN</button>
+        <button class="ghost" id="logout" type="button">ABMELDEN</button>
+      </div>
+      <div class="who" id="who"></div>
+      <div id="list"></div>
+    </section>
+
+    <div id="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+  'use strict';
+  const SUPABASE_URL = 'https://zuddacttdyylnnlmkapg.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_YKt3ckoNLopVFtKGFP4W_g_-hhsJlgy';
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $('status');
+  let session = null;
+  let messages = [];
+  let view = 'pending';
+
+  // Die Anmeldung gilt nur in diesem Tab. Schließt du ihn, bist du abgemeldet.
+  try { session = JSON.parse(sessionStorage.getItem('sp_admin') || 'null'); } catch (e) { session = null; }
+  if (session && session.expires_at * 1000 < Date.now() + 30000) session = null;
+
+  async function api(path, options = {}) {
+    const headers = { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (session) headers['Authorization'] = 'Bearer ' + session.access_token;
+    const res = await fetch(SUPABASE_URL + path, { ...options, headers });
+    if (res.status === 401) { logout('Deine Anmeldung ist abgelaufen. Melde dich neu an.'); throw new Error('401'); }
+    if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+    const body = await res.text();
+    return body ? JSON.parse(body) : null;
+  }
+
+  async function login(email, password) {
+    const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    if (!res.ok) throw new Error(res.status === 429 ? 'too_many' : 'bad_login');
+    const data = await res.json();
+    session = { access_token: data.access_token, expires_at: data.expires_at || Math.floor(Date.now() / 1000) + data.expires_in, email: data.user && data.user.email };
+  }
+
+  function logout(text) {
+    if (session) fetch(SUPABASE_URL + '/auth/v1/logout', { method: 'POST', headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + session.access_token } }).catch(() => {});
+    session = null;
+    sessionStorage.removeItem('sp_admin');
+    messages = [];
+    $('list').replaceChildren();
+    $('panel').hidden = true;
+    $('login-form').hidden = false;
+    $('password').value = '';
+    statusEl.textContent = text || '';
+  }
+
+  async function openPanel() {
+    const ok = await api('/rest/v1/rpc/is_admin', { method: 'POST', body: '{}' });
+    if (ok !== true) { logout('Dieses Konto hat keinen Zugriff.'); return; }
+    sessionStorage.setItem('sp_admin', JSON.stringify(session));
+    $('login-form').hidden = true;
+    $('panel').hidden = false;
+    $('who').textContent = 'Angemeldet als ' + (session.email || '') + '. Die Anmeldung endet, wenn du den Tab schließt.';
+    statusEl.textContent = '';
+    await load();
+  }
+
+  async function load() {
+    statusEl.textContent = 'LÄDT ...';
+    messages = await api('/rest/v1/messages?select=id,created_at,recipient,location,category,color,text,approved&order=created_at.desc&limit=1000');
+    statusEl.textContent = '';
+    render();
+  }
+
+  function render() {
+    const pending = messages.filter((m) => !m.approved);
+    const published = messages.filter((m) => m.approved);
+    $('count-pending').textContent = '(' + pending.length + ')';
+    $('count-published').textContent = '(' + published.length + ')';
+    document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    const items = view === 'pending' ? pending : published;
+    const list = $('list');
+    list.replaceChildren();
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = view === 'pending' ? 'Nichts zu prüfen.' : 'Noch keine veröffentlichten Nachrichten.';
+      list.append(p);
+      return;
+    }
+    for (const m of items) list.append(card(m));
+  }
+
+  function line(label, value) {
+    const d = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = label;
+    d.append(b, value);
+    return d;
+  }
+
+  function card(m) {
+    const el = document.createElement('article');
+    el.className = 'card';
+    if (/^#[0-9a-fA-F]{6}$/.test(m.color)) el.style.borderTopColor = m.color;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.append(
+      line('AN:', m.recipient),
+      line('ORT:', m.location),
+      line('ART:', m.category + ' // ' + new Date(m.created_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }))
+    );
+    const text = document.createElement('div');
+    text.className = 'text';
+    text.textContent = m.text;
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = m.approved ? 'AUSBLENDEN' : 'FREIGEBEN';
+    toggle.addEventListener('click', () => act(m, toggle, () => setApproved(m, !m.approved)));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger';
+    del.textContent = 'LÖSCHEN';
+    del.addEventListener('click', () => {
+      if (confirm('Diese Nachricht endgültig löschen?')) act(m, del, () => remove(m));
+    });
+    actions.append(toggle, del);
+    el.append(meta, text, actions);
+    return el;
+  }
+
+  async function act(m, button, fn) {
+    button.disabled = true;
+    try { await fn(); render(); }
+    catch (err) { if (String(err) !== 'Error: 401') statusEl.textContent = 'Das hat nicht geklappt: ' + err.message; button.disabled = false; }
+  }
+
+  async function setApproved(m, value) {
+    const rows = await api('/rest/v1/messages?id=eq.' + Number(m.id), {
+      method: 'PATCH', headers: { 'Prefer': 'return=representation' }, body: JSON.stringify({ approved: value })
+    });
+    if (!rows || !rows.length) throw new Error('keine Berechtigung');
+    m.approved = value;
+  }
+
+  async function remove(m) {
+    const rows = await api('/rest/v1/messages?id=eq.' + Number(m.id), { method: 'DELETE', headers: { 'Prefer': 'return=representation' } });
+    if (!rows || !rows.length) throw new Error('keine Berechtigung');
+    messages = messages.filter((x) => x.id !== m.id);
+  }
+
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('button');
+    button.disabled = true;
+    statusEl.textContent = 'PRÜFT ...';
+    try {
+      await login($('email').value.trim(), $('password').value);
+      $('password').value = '';
+      await openPanel();
+    } catch (err) {
+      statusEl.textContent = err.message === 'too_many' ? 'Zu viele Versuche. Warte ein paar Minuten.' : 'E-Mail oder Passwort stimmt nicht.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view; render(); }));
+  $('reload').addEventListener('click', () => load().catch((err) => { statusEl.textContent = 'Laden fehlgeschlagen.'; }));
+  $('logout').addEventListener('click', () => logout('Abgemeldet.'));
+
+  if (session) openPanel().catch(() => logout(''));
+  else $('login-form').hidden = false;
+  </script>
+</body>
+</html>

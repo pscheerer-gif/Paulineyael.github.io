@@ -116,3 +116,23 @@ revoke all on function public.normalize_text(text) from public, anon;
 revoke all on function public.is_flagged(text) from public, anon;
 revoke all on function public.submit_message(text, text, double precision, double precision, text, text, text) from public;
 grant execute on function public.submit_message(text, text, double precision, double precision, text, text, text) to anon;
+
+-- Admin-Ansicht (admin.html)
+--   Login über Supabase Auth. Nur das bestätigte Konto p_scheerer@icloud.com darf
+--   alle Nachrichten sehen, freigeben (nur die Spalte approved) und löschen.
+--   Das Konto legst du selbst an: Authentication > Users > Add user > Create new user.
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from auth.users u where u.id = auth.uid() and lower(u.email) = 'p_scheerer@icloud.com' and u.email_confirmed_at is not null);
+$$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+revoke all on public.messages from authenticated;
+grant select, delete on public.messages to authenticated;
+grant update (approved) on public.messages to authenticated;
+revoke all on public.blocked_words, public.app_secrets, public.submit_log from authenticated;
+drop policy if exists "Admin liest alles" on public.messages;
+create policy "Admin liest alles" on public.messages for select to authenticated using (public.is_admin());
+drop policy if exists "Admin gibt frei" on public.messages;
+create policy "Admin gibt frei" on public.messages for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "Admin loescht" on public.messages;
+create policy "Admin loescht" on public.messages for delete to authenticated using (public.is_admin());
