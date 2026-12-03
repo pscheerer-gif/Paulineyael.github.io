@@ -425,7 +425,7 @@
         <span class="counter" id="f-count">0 / 600</span>
       </label>
 
-      <p class="hint">Bitte nur Vornamen. Keine Nachnamen, Adressen, Telefonnummern oder Beleidigungen.</p>
+      <p class="hint">Bitte nur Vornamen. Keine Nachnamen, Adressen, Telefonnummern oder Beleidigungen. Saubere Nachrichten erscheinen sofort, alle anderen lese ich erst.</p>
 
       <div id="form-msg" aria-live="polite"></div>
       <div class="form-actions">
@@ -450,6 +450,10 @@
   // Leer = OpenStreetMap im dunklen Look, ohne Key.
   const CARTO_TILE_URL = '';
 
+  // Ganz Stuttgart: Nachrichten sind nur innerhalb dieses Rahmens möglich (gleiche Grenze wie in der Datenbank)
+  const STUTTGART_BOUNDS = [[48.69, 9.03], [48.87, 9.32]];
+  const inStuttgart = (lat, lng) => lat >= 48.69 && lat <= 48.87 && lng >= 9.03 && lng <= 9.32;
+
   // Bekannte Orte (Koordinaten ungefähr)
   const SPOTS = [
     { name: 'Marienplatz',     lat: 48.7637, lng: 9.1680 },
@@ -460,6 +464,33 @@
     { name: 'Killesberg',      lat: 48.8020, lng: 9.1700 },
     { name: 'Feuersee',        lat: 48.7700, lng: 9.1640 }
   ];
+
+  // Alle 23 Stadtbezirke (Mittelpunkte ungefähr)
+  const DISTRICTS = [
+    { name: 'Stuttgart-Mitte',  lat: 48.7760, lng: 9.1780 },
+    { name: 'Stuttgart-Nord',   lat: 48.7950, lng: 9.1800 },
+    { name: 'Stuttgart-Ost',    lat: 48.7820, lng: 9.2050 },
+    { name: 'Stuttgart-Süd',    lat: 48.7600, lng: 9.1650 },
+    { name: 'Bad Cannstatt',    lat: 48.8050, lng: 9.2150 },
+    { name: 'Birkach',          lat: 48.7230, lng: 9.2050 },
+    { name: 'Botnang',          lat: 48.7790, lng: 9.1300 },
+    { name: 'Degerloch',        lat: 48.7470, lng: 9.1700 },
+    { name: 'Feuerbach',        lat: 48.8150, lng: 9.1600 },
+    { name: 'Hedelfingen',      lat: 48.7630, lng: 9.2550 },
+    { name: 'Möhringen',        lat: 48.7250, lng: 9.1450 },
+    { name: 'Mühlhausen',       lat: 48.8430, lng: 9.2300 },
+    { name: 'Münster',          lat: 48.8220, lng: 9.2150 },
+    { name: 'Obertürkheim',     lat: 48.7620, lng: 9.2700 },
+    { name: 'Plieningen',       lat: 48.7020, lng: 9.2100 },
+    { name: 'Sillenbuch',       lat: 48.7450, lng: 9.2150 },
+    { name: 'Stammheim',        lat: 48.8500, lng: 9.1550 },
+    { name: 'Untertürkheim',    lat: 48.7800, lng: 9.2500 },
+    { name: 'Vaihingen',        lat: 48.7300, lng: 9.1050 },
+    { name: 'Wangen',           lat: 48.7750, lng: 9.2400 },
+    { name: 'Weilimdorf',       lat: 48.8150, lng: 9.1100 },
+    { name: 'Zuffenhausen',     lat: 48.8300, lng: 9.1700 }
+  ];
+  const ALL_PLACES = [...SPOTS, ...DISTRICTS];
 
   const MOODS = [
     { name: 'Bernstein', color: '#c88a4b' },
@@ -542,12 +573,15 @@
       messages.unshift({ ...msg, id: 'local-' + Date.now(), created_at: new Date().toISOString() });
       return 'local';
     }
-    await sb('/rest/v1/messages', {
+    // Die Datenbank prüft auf Schimpfwörter, Telefonnummern usw.
+    // Antwort: 'published' (sofort sichtbar) oder 'review' (wartet auf Freigabe)
+    return await sb('/rest/v1/rpc/submit_message', {
       method: 'POST',
-      headers: { 'Prefer': 'return=minimal' },
-      body: JSON.stringify(msg)
+      body: JSON.stringify({
+        p_recipient: msg.recipient, p_location: msg.location, p_lat: msg.lat, p_lng: msg.lng,
+        p_category: msg.category, p_color: msg.color, p_text: msg.text
+      })
     });
-    return 'saved';
   }
 
   // =====================================================================
@@ -646,7 +680,13 @@
       $('map-label').textContent = 'KARTE KONNTE NICHT GELADEN WERDEN';
       return;
     }
-    map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([48.7758, 9.1829], 13);
+    map = L.map('map', {
+      zoomControl: true,
+      scrollWheelZoom: true,
+      minZoom: 11,
+      maxBounds: L.latLngBounds(STUTTGART_BOUNDS).pad(0.25),
+      maxBoundsViscosity: 0.8
+    }).fitBounds(STUTTGART_BOUNDS);
     if (CARTO_TILE_URL) {
       L.tileLayer(CARTO_TILE_URL, {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -661,6 +701,8 @@
         maxZoom: 19
       }).addTo(map);
     }
+    // Stadtgrenze als feiner Rahmen
+    L.rectangle(STUTTGART_BOUNDS, { color: '#c88a4b', weight: 1, opacity: 0.25, fill: false, dashArray: '4 6', interactive: false }).addTo(map);
     markerLayer = L.layerGroup().addTo(map);
 
   }
@@ -758,8 +800,11 @@
   function buildForm() {
     const sel = $('f-spot');
     sel.append(new Option('Ort wählen ...', ''));
-    SPOTS.forEach(s => sel.append(new Option(s.name, s.name)));
-    sel.append(new Option('Anderer Ort / Klick auf die Karte', CUSTOM));
+    const g1 = document.createElement('optgroup'); g1.label = 'Bekannte Orte';
+    SPOTS.forEach(s => g1.append(new Option(s.name, s.name)));
+    const g2 = document.createElement('optgroup'); g2.label = 'Stadtbezirke';
+    DISTRICTS.forEach(s => g2.append(new Option(s.name, s.name)));
+    sel.append(g1, g2, new Option('Anderer Ort in Stuttgart / Klick auf die Karte', CUSTOM));
 
     MOODS.forEach((m, i) => {
       const label = el('label');
@@ -775,6 +820,11 @@
   }
 
   function setPickedPlace(latlng) {
+    if (!inStuttgart(latlng.lat, latlng.lng)) {
+      $('place-hint').textContent = 'Dieser Punkt liegt außerhalb von Stuttgart. Such dir einen Ort innerhalb des Rahmens aus:';
+      $('place-hint').classList.add('picked');
+      return;
+    }
     picked = { lat: +latlng.lat.toFixed(5), lng: +latlng.lng.toFixed(5) };
     $('f-spot').value = CUSTOM;
     $('custom-place-field').hidden = false;
@@ -845,7 +895,7 @@
 
     let location, lat, lng;
     if (spotVal && spotVal !== CUSTOM) {
-      const s = SPOTS.find(x => x.name === spotVal);
+      const s = ALL_PLACES.find(x => x.name === spotVal);
       location = s.name; lat = s.lat; lng = s.lng;
     } else if (spotVal === CUSTOM) {
       location = $('f-place').value.trim();
@@ -865,12 +915,18 @@
       if (result === 'local') {
         $('source-badge').textContent = 'TESTMODUS // NACHRICHT NUR LOKAL ANGEZEIGT';
         refresh();
+      } else if (result === 'published') {
+        await loadMessages();
+        refresh();
+        $('source-badge').textContent = 'ZUGESTELLT // JETZT IM ARCHIV';
       } else {
-        $('source-badge').textContent = 'ZUGESTELLT // SICHTBAR NACH FREIGABE';
+        $('source-badge').textContent = 'ZUGESTELLT // WIRD ERST GEPRÜFT';
       }
     } catch (err) {
       console.error(err);
-      formMsg.textContent = 'Das hat nicht geklappt. Versuch es gleich noch mal.';
+      formMsg.textContent = String(err).includes('outside_stuttgart')
+        ? 'Der Ort liegt außerhalb von Stuttgart.'
+        : 'Das hat nicht geklappt. Versuch es gleich noch mal.';
     } finally {
       $('submit-compose').disabled = false;
     }
