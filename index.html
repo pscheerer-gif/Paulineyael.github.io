@@ -231,6 +231,10 @@
     }
     .empty { color: var(--fog-dark); font-size: 0.8rem; letter-spacing: 0.1em; padding: 2rem 0; }
 
+    .footer-links { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
+    .footer-links .link-btn, .footer-links a { font: inherit; letter-spacing: inherit; color: var(--fog); padding: 0; text-decoration: none; }
+    .footer-links .link-btn:hover, .footer-links a:hover { color: var(--amber); }
+    #feedback-form { position: relative; }
     footer {
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
       padding: 1.5rem 2rem; border-top: 1px solid var(--line);
@@ -391,8 +395,31 @@
 
   <footer>
     <div>STILLE POST // 0711</div>
-    <div><a href="datenschutz.html">DATENSCHUTZ</a></div>
+    <div class="footer-links">
+      <button type="button" class="link-btn" id="open-feedback">FEEDBACK</button>
+      <a href="admin.html">ADMIN</a>
+      <a href="datenschutz.html">DATENSCHUTZ</a>
+    </div>
   </footer>
+
+  <!-- Feedback an die Admin -->
+  <dialog id="feedback" aria-labelledby="feedback-title">
+    <form class="form" id="feedback-form" novalidate>
+      <button type="button" class="close-x" id="close-feedback" aria-label="Schließen">&times;</button>
+      <h2 id="feedback-title">Feedback</h2>
+      <label class="field">WAS FEHLT, WAS STÖRT, WAS GEFÄLLT DIR?
+        <textarea id="fb-text" maxlength="1000" required></textarea>
+        <span class="counter" id="fb-count">0 / 1000</span>
+      </label>
+      <p class="hint">Anonym und nicht öffentlich. Nur die Admin-Ansicht zeigt es an.</p>
+      <label class="hp" aria-hidden="true">Website <input type="text" id="fb-website" tabindex="-1" autocomplete="off"></label>
+      <div id="fb-msg" aria-live="polite"></div>
+      <div class="form-actions">
+        <button type="button" class="link-btn" id="cancel-feedback">ABBRECHEN</button>
+        <button type="submit" class="btn" id="submit-feedback">Senden</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Verfassen -->
   <dialog id="compose" aria-labelledby="compose-title">
@@ -964,6 +991,45 @@
   // =====================================================================
   function tick() { $('clock').textContent = new Date().toLocaleTimeString('de-DE'); }
   setInterval(tick, 1000); tick();
+
+  // ---------- Feedback ----------
+  let feedbackOpenedAt = 0;
+  const fbMsg = $('fb-msg');
+  $('open-feedback').addEventListener('click', () => {
+    $('fb-text').value = '';
+    $('fb-website').value = '';
+    $('fb-count').textContent = '0 / 1000';
+    fbMsg.textContent = '';
+    $('submit-feedback').disabled = false;
+    feedbackOpenedAt = Date.now();
+    $('feedback').showModal();
+  });
+  const closeFeedback = () => $('feedback').close();
+  $('close-feedback').addEventListener('click', closeFeedback);
+  $('cancel-feedback').addEventListener('click', closeFeedback);
+  $('fb-text').addEventListener('input', () => { $('fb-count').textContent = $('fb-text').value.length + ' / 1000'; });
+  $('feedback-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('fb-text').value.trim();
+    if (!text) { fbMsg.textContent = 'Das Feld ist noch leer.'; return; }
+    if ($('fb-website').value || Date.now() - feedbackOpenedAt < 2000) { closeFeedback(); return; }
+    if (!backendReady) { fbMsg.textContent = 'Im Testmodus wird nichts gesendet.'; return; }
+    $('submit-feedback').disabled = true;
+    fbMsg.textContent = 'WIRD GESENDET ...';
+    try {
+      await sb('/rest/v1/rpc/submit_feedback', { method: 'POST', body: JSON.stringify({ p_text: text }) });
+      fbMsg.textContent = 'Danke, ist angekommen.';
+      setTimeout(closeFeedback, 1400);
+    } catch (err) {
+      const m = String(err);
+      fbMsg.textContent =
+        m.includes('rate_limited') ? 'Du hast gerade schon einiges geschickt. Warte ein paar Minuten.' :
+        m.includes('duplicate')    ? 'Genau das ist schon angekommen.' :
+        m.includes('busy')         ? 'Gerade ist hier sehr viel los. Versuch es später noch mal.' :
+                                     'Das hat nicht geklappt. Versuch es gleich noch mal.';
+      $('submit-feedback').disabled = false;
+    }
+  });
 
   (async function start() {
     buildForm();

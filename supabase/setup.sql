@@ -136,3 +136,55 @@ drop policy if exists "Admin gibt frei" on public.messages;
 create policy "Admin gibt frei" on public.messages for update to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "Admin loescht" on public.messages;
 create policy "Admin loescht" on public.messages for delete to authenticated using (public.is_admin());
+
+-- Feedback an die Admin (Fenster "Feedback" unten auf der Seite)
+--   Nur über submit_feedback, mit denselben Spam-Grenzen wie Nachrichten.
+--   Lesen, als gelesen markieren und löschen darf nur das Admin-Konto.
+create table if not exists public.feedback (id bigint generated always as identity primary key, created_at timestamptz not null default now(), text text not null check (char_length(text) between 1 and 1000), seen boolean not null default false);
+create index if not exists feedback_created_idx on public.feedback (created_at desc);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+grant select, delete on public.feedback to authenticated;
+grant update (seen) on public.feedback to authenticated;
+drop policy if exists "Admin liest Feedback" on public.feedback;
+create policy "Admin liest Feedback" on public.feedback for select to authenticated using (public.is_admin());
+drop policy if exists "Admin markiert Feedback" on public.feedback;
+create policy "Admin markiert Feedback" on public.feedback for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "Admin loescht Feedback" on public.feedback;
+create policy "Admin loescht Feedback" on public.feedback for delete to authenticated using (public.is_admin());
+create or replace function public.submit_feedback(p_text text) returns text language plpgsql security definer set search_path = '' as $$
+declare
+v_headers json;
+v_ip text;
+v_salt text;
+v_fp text;
+v_th text;
+begin
+if p_text is null or char_length(trim(p_text)) not between 1 and 1000 then
+raise exception 'invalid';
+end if;
+delete from public.submit_log where created_at < now() - interval '1 day';
+v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+v_ip := coalesce(v_headers ->> 'cf-connecting-ip', v_headers ->> 'x-real-ip', trim(split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1)));
+select value into v_salt from public.app_secrets where key = 'rate_salt';
+v_fp := case when coalesce(v_ip, '') = '' then 'unknown' else encode(sha256(convert_to(v_ip || v_salt, 'UTF8')), 'hex') end;
+v_th := 'fb:' || encode(sha256(convert_to(public.normalize_text(p_text), 'UTF8')), 'hex');
+if (select count(*) from public.submit_log where created_at > now() - interval '1 hour') >= 100 then
+raise exception 'busy';
+end if;
+if v_fp <> 'unknown' and (select count(*) from public.submit_log where fingerprint = v_fp and created_at > now() - interval '10 minutes') >= 3 then
+raise exception 'rate_limited';
+end if;
+if v_fp <> 'unknown' and (select count(*) from public.submit_log where fingerprint = v_fp) >= 10 then
+raise exception 'rate_limited';
+end if;
+if exists (select 1 from public.submit_log where text_hash = v_th) then
+raise exception 'duplicate';
+end if;
+insert into public.feedback (text) values (trim(p_text));
+insert into public.submit_log (fingerprint, text_hash) values (v_fp, v_th);
+return 'ok';
+end;
+$$;
+revoke all on function public.submit_feedback(text) from public;
+grant execute on function public.submit_feedback(text) to anon;

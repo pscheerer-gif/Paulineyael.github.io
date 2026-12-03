@@ -66,6 +66,7 @@
       <div class="bar">
         <button class="ghost active" data-view="pending" type="button">ZU PRÜFEN <span id="count-pending"></span></button>
         <button class="ghost" data-view="published" type="button">VERÖFFENTLICHT <span id="count-published"></span></button>
+        <button class="ghost" data-view="feedback" type="button">FEEDBACK <span id="count-feedback"></span></button>
         <span class="spacer"></span>
         <button class="ghost" id="reload" type="button">NEU LADEN</button>
         <button class="ghost" id="logout" type="button">ABMELDEN</button>
@@ -85,6 +86,7 @@
   const statusEl = $('status');
   let session = null;
   let messages = [];
+  let feedback = [];
   let view = 'pending';
 
   // Die Anmeldung gilt nur in diesem Tab. Schließt du ihn, bist du abgemeldet.
@@ -117,6 +119,7 @@
     session = null;
     sessionStorage.removeItem('sp_admin');
     messages = [];
+    feedback = [];
     $('list').replaceChildren();
     $('panel').hidden = true;
     $('login-form').hidden = false;
@@ -137,7 +140,10 @@
 
   async function load() {
     statusEl.textContent = 'LÄDT ...';
-    messages = await api('/rest/v1/messages?select=id,created_at,recipient,location,category,color,text,approved&order=created_at.desc&limit=1000');
+    [messages, feedback] = await Promise.all([
+      api('/rest/v1/messages?select=id,created_at,recipient,location,category,color,text,approved&order=created_at.desc&limit=1000'),
+      api('/rest/v1/feedback?select=id,created_at,text,seen&order=created_at.desc&limit=500')
+    ]);
     statusEl.textContent = '';
     render();
   }
@@ -147,10 +153,22 @@
     const published = messages.filter((m) => m.approved);
     $('count-pending').textContent = '(' + pending.length + ')';
     $('count-published').textContent = '(' + published.length + ')';
+    const unseen = feedback.filter((f) => !f.seen).length;
+    $('count-feedback').textContent = '(' + (unseen ? unseen + ' neu' : feedback.length) + ')';
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-    const items = view === 'pending' ? pending : published;
     const list = $('list');
     list.replaceChildren();
+    if (view === 'feedback') {
+      if (!feedback.length) {
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.textContent = 'Noch kein Feedback.';
+        list.append(p);
+      }
+      for (const f of feedback) list.append(feedbackCard(f));
+      return;
+    }
+    const items = view === 'pending' ? pending : published;
     if (!items.length) {
       const p = document.createElement('p');
       p.className = 'empty';
@@ -195,6 +213,42 @@
     del.textContent = 'LÖSCHEN';
     del.addEventListener('click', () => {
       if (confirm('Diese Nachricht endgültig löschen?')) act(m, del, () => remove(m));
+    });
+    actions.append(toggle, del);
+    el.append(meta, text, actions);
+    return el;
+  }
+
+  function feedbackCard(f) {
+    const el = document.createElement('article');
+    el.className = 'card';
+    if (f.seen) el.style.borderTopColor = '#23211f';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.append(line(f.seen ? 'GELESEN:' : 'NEU:', new Date(f.created_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })));
+    const text = document.createElement('div');
+    text.className = 'text';
+    text.textContent = f.text;
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = f.seen ? 'ALS NEU MARKIEREN' : 'ALS GELESEN MARKIEREN';
+    toggle.addEventListener('click', () => act(f, toggle, async () => {
+      const rows = await api('/rest/v1/feedback?id=eq.' + Number(f.id), { method: 'PATCH', headers: { 'Prefer': 'return=representation' }, body: JSON.stringify({ seen: !f.seen }) });
+      if (!rows || !rows.length) throw new Error('keine Berechtigung');
+      f.seen = !f.seen;
+    }));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger';
+    del.textContent = 'LÖSCHEN';
+    del.addEventListener('click', () => {
+      if (confirm('Dieses Feedback endgültig löschen?')) act(f, del, async () => {
+        const rows = await api('/rest/v1/feedback?id=eq.' + Number(f.id), { method: 'DELETE', headers: { 'Prefer': 'return=representation' } });
+        if (!rows || !rows.length) throw new Error('keine Berechtigung');
+        feedback = feedback.filter((x) => x.id !== f.id);
+      });
     });
     actions.append(toggle, del);
     el.append(meta, text, actions);
