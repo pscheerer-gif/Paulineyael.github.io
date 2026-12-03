@@ -206,7 +206,8 @@
   function card(m) {
     const el = document.createElement('article');
     el.className = 'card';
-    if (/^#[0-9a-fA-F]{6}$/.test(m.color)) el.style.borderTopColor = m.color;
+    const LEGACY = { '#c88a4b': '#e3a35f', '#b5523b': '#ef8a6f', '#8a96a3': '#82aee8', '#7d8f69': '#8fc7a6', '#9a86b0': '#b39af0', '#cfc8bd': '#ec9bb0' };
+    if (/^#[0-9a-fA-F]{6}$/.test(m.color)) el.style.borderTopColor = LEGACY[m.color.toLowerCase()] || m.color;
     const meta = document.createElement('div');
     meta.className = 'meta';
     meta.append(
