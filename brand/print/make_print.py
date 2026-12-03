@@ -24,6 +24,16 @@ def qr(dark, light='transparent', scale=6):
     q = segno.make(f'https://{URL}/', error='m')
     return q.svg_inline(dark=dark, light=None if light == 'transparent' else light, scale=scale, border=0, omitsize=True)
 
+
+def glow_dot(d, rgb, halo, extra=''):
+    """Glimmender Punkt ohne box-shadow: Ein radialer Verlauf druckt als Vektor-Verlauf.
+    (Unscharfe Schatten werden im PDF zu Bildern mit Transparenz, und manche Drucksoftware zeigt sie als Kasten.)"""
+    r, g, b = rgb
+    w = d + 2 * halo
+    core = d / 2
+    return (f'<span style="display:inline-block;width:{w}mm;height:{w}mm;margin:-{halo}mm;border-radius:50%;flex:none;{extra}'
+            f'background:radial-gradient(circle closest-side,rgb({r},{g},{b}) {core / (w / 2) * 100:.1f}%,rgba({r},{g},{b},.55) {core / (w / 2) * 100 + 1:.1f}%,rgba({r},{g},{b},0) 100%)"></span>')
+
 BASE = f'''
 @font-face{{font-family:"Cormorant Garamond";src:url({F}cormorant-garamond-400-normal.woff2)}}
 @font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({F}cormorant-garamond-400-italic.woff2)}}
@@ -93,7 +103,7 @@ zugestellt = a4(f'''
 .bubble{{margin-top:5mm;background:{FLAECHE};border:.3mm solid {LINIE};border-radius:7mm;padding:10mm 12mm;width:150mm;position:relative;border-left:1mm solid {BERN}}}
 .bubble p{{font-size:34pt;line-height:1.18}}
 .state{{margin-top:4mm;width:150mm;text-align:right;font-size:8.5pt;color:{BERN}}}
-.state i{{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;background:{BERN};box-shadow:0 0 3mm 1mm rgba(200,138,75,.7);margin-left:2.5mm;vertical-align:.2mm}}
+.state i{{display:inline-block;width:7.6mm;height:7.6mm;border-radius:50%;background:radial-gradient(circle closest-side,{BERN} 34%,rgba(200,138,75,.55) 35.5%,rgba(200,138,75,0) 100%);margin:-2.5mm -2.5mm -2.5mm 0;vertical-align:-2.3mm}}
 h2{{margin-top:30mm;font-size:46pt;line-height:1.02;font-style:italic;max-width:170mm}}
 h2 span{{color:{NEBEL}}}
 .foot{{position:absolute;left:18mm;right:18mm;bottom:18mm;display:flex;justify-content:space-between;align-items:flex-end;border-top:.3mm solid {LINIE};padding-top:7mm}}
@@ -164,7 +174,7 @@ def qr_tile(size, bg='#ece6dc', pad=2.2, radius=2):
     return (f'<div style="width:{size}mm;height:{size}mm;padding:{pad}mm;background:{bg};border-radius:{radius}mm;flex:none">'
             f'<div class="qr">{qr_big()}</div></div>')
 
-GLOW = f'<span style="display:inline-block;width:1.7mm;height:1.7mm;border-radius:50%;background:{BERN};box-shadow:0 0 1.6mm .6mm rgba(200,138,75,.8);vertical-align:.05mm"></span>'
+GLOW = glow_dot(1.7, (200, 138, 75), 1.2, 'vertical-align:-.6mm;')
 PAPIER = '#ece6dc'
 HONIG = '#e3a35f'
 
@@ -217,7 +227,7 @@ LUPE = (f'<svg viewBox="0 0 10 10" style="width:2.6mm;height:2.6mm;flex:none"><c
 a1 = sticker(f'''
 <div style="display:flex;align-items:center;gap:1.6mm;width:42mm;border:.3mm solid {SCHRIFT};border-radius:5mm;padding:1.7mm 2.6mm;margin-bottom:2.4mm;background:{FLAECHE}">
   {LUPE}<span class="mono" style="font-size:7pt;color:{SCHRIFT};white-space:nowrap">Such deinen Namen</span>
-  <span style="display:inline-block;width:.45mm;height:3.4mm;background:{BERN};box-shadow:0 0 1.2mm {BERN}"></span>
+  <span style="display:inline-block;width:.45mm;height:3.4mm;background:{BERN}"></span>
 </div>
 {qr_tile(26.5)}
 <p class="mono" style="font-size:4.9pt;line-height:1.4;color:{NEBEL};margin-top:2mm">{SUCH_TEXT}</p>''', NACHT)
@@ -259,7 +269,7 @@ b1 = sticker(f'''
 b2 = sticker(f'''
 <div style="display:flex;align-items:center;gap:2.4mm;width:46mm;text-align:left;margin-bottom:2.2mm">
   <p class="serif" style="font-size:27pt;line-height:.8;color:{SCHRIFT};font-style:italic">Hier</p>
-  <span style="display:inline-block;width:3.2mm;height:3.2mm;border-radius:50%;background:{KORALLE};box-shadow:0 0 0 1.2mm rgba(239,138,111,.25),0 0 3mm 1mm rgba(239,138,111,.7);flex:none;margin-top:3mm"></span>
+  {glow_dot(3.2, (239, 138, 111), 2, 'margin-top:1mm;')}
   <p class="serif" style="font-size:10pt;line-height:1.05;color:{SCHRIFT}">hat jemand<br>jemanden verpasst.</p>
 </div>
 {qr_tile(26)}
@@ -325,7 +335,7 @@ f3 = sticker(f'''
 f4 = sticker(f'''
 <div style="display:flex;align-items:flex-end;gap:2.2mm;width:46mm">
   <p class="serif" style="font-size:46pt;line-height:.74;color:{SCHRIFT};font-style:italic;letter-spacing:-.02em">Hier</p>
-  <span style="display:inline-block;width:5mm;height:5mm;border-radius:50%;background:{KORALLE};box-shadow:0 0 0 1.5mm rgba(239,138,111,.22),0 0 4mm 1.4mm rgba(239,138,111,.75);flex:none;margin-bottom:1.2mm"></span>
+  {glow_dot(5, (239, 138, 111), 2.6, 'margin-bottom:-1.4mm;')}
 </div>
 <div style="display:flex;gap:2.6mm;align-items:center;width:46mm;margin-top:3mm;text-align:left">
   {qr_tile(21.5)}
@@ -358,6 +368,8 @@ JOBS = [
     ('XL-3_Abfahrtstafel', f3, '54mm', (204, 204)),
     ('XL-4_Hier-Punkt', f4, '54mm', (204, 204)),
 ]
+# Ausgewählt für den Druck (Dezember 2026)
+ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Punkt': 'Sticker-B_Hier-verpasst'}
 for name, html, _, (w, h) in JOBS:
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
         fh.write(html); tmp = fh.name
@@ -368,5 +380,16 @@ for name, html, _, (w, h) in JOBS:
     subprocess.run(common + [f'--force-device-scale-factor={scale}', f'--window-size={w},{h}',
                              '--screenshot=' + os.path.join(DEST, 'Vorschau', name + '.png'), 'file://' + tmp],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if name in ORDER:
+        # Bestellfertig: einmal mit 2 mm Beschnitt (54 × 54 mm), einmal exakt im Endformat (50 × 50 mm)
+        out = os.path.join(DEST, 'Bestellung')
+        os.makedirs(out, exist_ok=True)
+        import shutil
+        shutil.copy2(os.path.join(DEST, name + '.pdf'), os.path.join(out, ORDER[name] + '_54x54mm_mit-Beschnitt.pdf'))
+        cropped = html.replace('<style>', '<style>@page{size:50mm 50mm!important;margin:0}html{overflow:hidden}body{margin:-2mm 0 0 -2mm!important}', 1)
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            fh.write(cropped)
+        subprocess.run(common + ['--no-pdf-header-footer', '--print-to-pdf=' + os.path.join(out, ORDER[name] + '_50x50mm_ohne-Beschnitt.pdf'), 'file://' + tmp],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.unlink(tmp)
     print('ok', name)
