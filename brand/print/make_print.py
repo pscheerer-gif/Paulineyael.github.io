@@ -206,6 +206,85 @@ s5 = sticker(f'''
 <p class="mono" style="font-size:5.4pt;line-height:1.35;color:{TINTE};margin-top:2mm">Vielleicht dich. Lies nach.</p>
 <p class="label" style="font-size:4.4pt;color:#5a3a16;margin-top:.4mm">Anonym · Stuttgart</p>''', HONIG)
 
+
+# ---------------------------------------------------------------- Varianten der zwei stärksten Hooks
+KORALLE, ROSE, FLIEDER, ABENDBLAU, SALBEI = '#ef8a6f', '#ec9bb0', '#b39af0', '#82aee8', '#8fc7a6'
+SUCH_TEXT = 'Nachrichten an Menschen aus Stuttgart, die nie abgeschickt wurden.'
+LUPE = (f'<svg viewBox="0 0 10 10" style="width:2.6mm;height:2.6mm;flex:none"><circle cx="4.2" cy="4.2" r="3" fill="none" stroke="{NEBEL}" stroke-width="1.2"/>'
+        f'<line x1="6.4" y1="6.4" x2="9.2" y2="9.2" stroke="{NEBEL}" stroke-width="1.3" stroke-linecap="round"/></svg>')
+
+# A · Suchfeld (Nacht)
+a1 = sticker(f'''
+<div style="display:flex;align-items:center;gap:1.6mm;width:42mm;border:.3mm solid {SCHRIFT};border-radius:5mm;padding:1.7mm 2.6mm;margin-bottom:2.4mm;background:{FLAECHE}">
+  {LUPE}<span class="mono" style="font-size:7pt;color:{SCHRIFT};white-space:nowrap">Such deinen Namen</span>
+  <span style="display:inline-block;width:.45mm;height:3.4mm;background:{BERN};box-shadow:0 0 1.2mm {BERN}"></span>
+</div>
+{qr_tile(26.5)}
+<p class="mono" style="font-size:4.9pt;line-height:1.4;color:{NEBEL};margin-top:2mm">{SUCH_TEXT}</p>''', NACHT)
+
+# B · Namensschild (Koralle)
+a2 = sticker(f'''
+<p class="label" style="font-size:5.4pt;color:{TINTE};letter-spacing:.3em">Hallo,</p>
+<p class="serif" style="font-size:15pt;line-height:1;color:{TINTE};margin:.6mm 0 2mm"><i>such deinen Namen.</i></p>
+<div style="width:44mm;background:#ffffff;border-radius:2.4mm;padding:2.2mm;display:flex;gap:2.4mm;align-items:center;text-align:left">
+  <div class="qr" style="width:24mm;flex:none">{qr_big()}</div>
+  <p class="mono" style="font-size:5.2pt;line-height:1.45;color:{TINTE}">{SUCH_TEXT}</p>
+</div>''', KORALLE, '.c{left:4mm;width:46mm}')
+
+# C · Namensliste (Papier)
+a3 = sticker(f'''
+<p class="mono" style="font-size:4.8pt;line-height:1.5;color:#a59d92;letter-spacing:.06em">JONAS · LEA · SAMI · DIE MIT DEM GELBEN SCHAL · <span style="color:{TINTE};background:{HONIG};padding:0 .6mm">DU?</span></p>
+<p class="serif" style="font-size:14pt;line-height:1;color:{TINTE};margin:1.8mm 0 2mm">Such deinen <i>Namen.</i></p>
+{qr_tile(23, bg='#ffffff', pad=1.4)}
+<p class="mono" style="font-size:4.8pt;line-height:1.4;color:{TINTE};margin-top:1.8mm">{SUCH_TEXT}</p>''', PAPIER)
+
+# D · Große Schrift (Abendblau)
+a4 = sticker(f'''
+<p class="serif" style="font-size:22pt;line-height:.88;color:{TINTE};text-align:left;width:46mm;margin-bottom:2.4mm">Such<br>deinen <i>Namen.</i></p>
+<div style="display:flex;gap:2.4mm;align-items:flex-end;width:46mm;text-align:left">
+  {qr_tile(24, bg='#ffffff', pad=1.4)}
+  <p class="mono" style="font-size:5.2pt;line-height:1.45;color:{TINTE}">{SUCH_TEXT}</p>
+</div>''', ABENDBLAU, '.c{left:4mm;width:46mm;align-items:flex-start}')
+
+# E · Abfahrtstafel (Nacht, Leuchtschrift)
+b1 = sticker(f'''
+<div style="width:46mm;background:#141210;border:.3mm solid {LINIE};border-radius:1.6mm;padding:2mm 2.4mm;text-align:left;margin-bottom:2.4mm">
+  <p class="label" style="font-size:4.4pt;color:{NEBEL};letter-spacing:.2em;display:flex;justify-content:space-between"><span>Hinweis</span><span>{GLOW}</span></p>
+  <p class="mono" style="font-size:7.4pt;line-height:1.25;color:{HONIG};text-transform:uppercase;letter-spacing:.04em;margin-top:1mm;text-shadow:0 0 1.4mm rgba(227,163,95,.75)">Hier hat jemand<br>jemanden verpasst.</p>
+</div>
+{qr_tile(24.5)}
+<p class="mono" style="font-size:5.4pt;color:{SCHRIFT};margin-top:1.8mm">Vielleicht dich. Lies nach.</p>''', NACHT)
+
+# F · Kartenpunkt „Hier“ (Nacht)
+b2 = sticker(f'''
+<div style="display:flex;align-items:center;gap:2.4mm;width:46mm;text-align:left;margin-bottom:2.2mm">
+  <p class="serif" style="font-size:27pt;line-height:.8;color:{SCHRIFT};font-style:italic">Hier</p>
+  <span style="display:inline-block;width:3.2mm;height:3.2mm;border-radius:50%;background:{KORALLE};box-shadow:0 0 0 1.2mm rgba(239,138,111,.25),0 0 3mm 1mm rgba(239,138,111,.7);flex:none;margin-top:3mm"></span>
+  <p class="serif" style="font-size:10pt;line-height:1.05;color:{SCHRIFT}">hat jemand<br>jemanden verpasst.</p>
+</div>
+{qr_tile(26)}
+<p class="mono" style="font-size:5.4pt;color:{SCHRIFT};margin-top:1.8mm">Vielleicht dich. Lies nach.</p>''', NACHT)
+
+# G · Chatblase (Rosé)
+b3 = sticker(f'''
+<div style="align-self:flex-start;max-width:36mm;background:#ffffff;border-radius:3.4mm 3.4mm 3.4mm .8mm;padding:1.8mm 2.6mm;text-align:left">
+  <p class="serif" style="font-size:11pt;line-height:1.05;color:{TINTE}">Hier hat jemand jemanden verpasst.</p>
+</div>
+<p class="label" style="align-self:flex-start;font-size:4.2pt;color:#6b2c3c;margin:.8mm 0 2mm .8mm;letter-spacing:.14em">Nicht zugestellt ●</p>
+{qr_tile(24, bg='#ffffff', pad=1.4)}
+<p class="mono" style="font-size:5.4pt;color:{TINTE};margin-top:1.8mm">Vielleicht dich. Lies nach.</p>''', ROSE, '.c{left:4mm;width:46mm}')
+
+# H · Pfeil nach unten (Flieder)
+PFEIL = (f'<svg viewBox="0 0 10 14" style="width:8mm;height:11mm;flex:none"><path d="M3.2,0 H6.8 V8 H10 L5,14 L0,8 H3.2 Z" fill="{TINTE}"/></svg>')
+b4 = sticker(f'''
+<div style="display:flex;align-items:center;gap:2.6mm;width:46mm;text-align:left;margin-bottom:2.4mm">
+  {PFEIL}
+  <p class="serif" style="font-size:13pt;line-height:1;color:{TINTE}">Hier hat jemand jemanden <i>verpasst.</i></p>
+</div>
+{qr_tile(25, bg='#ffffff', pad=1.5)}
+<p class="mono" style="font-size:5.4pt;color:{TINTE};margin-top:1.8mm">Vielleicht dich. Lies nach.</p>''', FLIEDER, '.c{left:4mm;width:46mm}')
+
+
 JOBS = [
     ('Plakat-1_Gesucht_Abreisszettel', gesucht, '210mm', (794, 1123)),
     ('Plakat-2_Nicht-zugestellt_dunkel', zugestellt, '210mm', (794, 1123)),
@@ -215,6 +294,14 @@ JOBS = [
     ('Sticker-3_Such-deinen-Namen', s3, '54mm', (204, 204)),
     ('Sticker-4_Nicht-zugestellt', s4, '54mm', (204, 204)),
     ('Sticker-5_Hier-verpasst', s5, '54mm', (204, 204)),
+    ('Such-A_Suchfeld', a1, '54mm', (204, 204)),
+    ('Such-B_Namensschild', a2, '54mm', (204, 204)),
+    ('Such-C_Namensliste', a3, '54mm', (204, 204)),
+    ('Such-D_Grosse-Schrift', a4, '54mm', (204, 204)),
+    ('Verpasst-A_Abfahrtstafel', b1, '54mm', (204, 204)),
+    ('Verpasst-B_Hier-Punkt', b2, '54mm', (204, 204)),
+    ('Verpasst-C_Chatblase', b3, '54mm', (204, 204)),
+    ('Verpasst-D_Pfeil', b4, '54mm', (204, 204)),
 ]
 for name, html, _, (w, h) in JOBS:
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
