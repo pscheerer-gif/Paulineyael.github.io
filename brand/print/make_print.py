@@ -431,13 +431,32 @@ u1 = sticker(f'''
   <span style="color:{NEBEL_H};position:relative">un<span style="position:absolute;left:-.6mm;right:-.6mm;top:55%;height:.7mm;background:{KORALLE}"></span></span><span style="color:{SCHRIFT}">gefühlt.</span></p>
 {SPRUCH_FUSS(NEBEL, LINIE)}''', NACHT)
 
+def seal_ring(words=('UNGESAGT0711.DE', 'STUTTGART', '0711'), r=17.4, c=23, size=3.1, ls=.75):
+    """Ringschrift mit gezeichneten Trennpunkten: Wörter und Punkte exakt gleich verteilt.
+    Der Pfad startet links und läuft im Uhrzeigersinn; das erste Wort steht mittig oben."""
+    import math
+    L = 2 * math.pi * r
+    adv = .612 * size + ls                                   # Space Mono: 612/1000 em je Zeichen
+    w = [len(t) * adv - ls for t in words]
+    g = (L - sum(w)) / len(words)
+    pos, out, dots = L / 4 - w[0] / 2, '', ''
+    for t, wi in zip(words, w):
+        out += (f'<text font-family="Space Mono" font-size="{size}" letter-spacing="{ls}" fill="{TINTE}">'
+                f'<textPath href="#ring" startOffset="{pos:.3f}">{t}</textPath></text>')
+        mid = pos + wi + g / 2
+        phi = math.pi + mid / r
+        rr = r + .35 * size                                  # halbe Versalhöhe über der Grundlinie
+        dots += f'<circle cx="{c + rr * math.cos(phi):.3f}" cy="{c + rr * math.sin(phi):.3f}" r=".42" fill="{TINTE}"/>'
+        pos += wi + g
+    return out + dots
+
 # U2 · Siegel (Rosé): Spruch im Ring, Herzschlag-Punkt in der Mitte
 u2 = sticker(f'''
 <svg viewBox="0 0 46 46" style="width:44mm;height:44mm">
   <circle cx="23" cy="23" r="21.6" fill="none" stroke="{TINTE}" stroke-width=".35"/>
   <circle cx="23" cy="23" r="14.2" fill="none" stroke="{TINTE}" stroke-width=".35"/>
   <path id="ring" d="M23,23 m-17.4,0 a17.4,17.4 0 1,1 34.8,0 a17.4,17.4 0 1,1 -34.8,0" fill="none"/>
-  <text font-family="Space Mono" font-size="3.1" fill="{TINTE}"><textPath href="#ring" textLength="108" lengthAdjust="spacing">UNGESAGT0711.DE · STUTTGART · 0711 · </textPath></text>
+{seal_ring()}
   <text x="23" y="20.6" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungesagt</text>
   <text x="23" y="26.4" text-anchor="middle" font-family="Cormorant Garamond" font-size="6.4" fill="{TINTE}">≠</text>
   <text x="23" y="31.6" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="6.2" fill="{TINTE}">ungefühlt</text>
