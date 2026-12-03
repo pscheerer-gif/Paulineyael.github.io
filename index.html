@@ -4,8 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ARCHIVE // 12</title>
+  <meta name="description" content="Schreib auf, was du nicht ins neue Jahr mitnehmen willst, und lass es verschwinden. Nichts wird gespeichert.">
+  <meta name="theme-color" content="#070707">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <!-- Vorschau beim Teilen (WhatsApp, Instagram, iMessage ...). Crawler brauchen hier volle URLs. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Was enden muss">
+  <meta property="og:description" content="Schreib auf, was du nicht ins neue Jahr mitnehmen willst, und lass es verschwinden. Nichts wird gespeichert.">
+  <meta property="og:url" content="https://pscheerer-gif.github.io/Paulineyael.github.io/">
+  <meta property="og:image" content="https://pscheerer-gif.github.io/Paulineyael.github.io/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="de_DE">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="fonts/space-mono-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Space+Mono:ital,wght@0,400;1,400&display=swap');
+    /* Schriften liegen im Repo, damit keine Verbindung zu Google entsteht */
+    @font-face {
+      font-family: 'Cormorant Garamond';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/cormorant-garamond-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Cormorant Garamond';
+      font-style: italic;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/cormorant-garamond-400-italic.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/space-mono-400-normal.woff2') format('woff2');
+    }
 
     :root {
       --bg: #070707;
@@ -169,6 +206,35 @@
       animation: pulse 3s infinite;
     }
 
+    /* Hinweis nur auf Touch-Geräten */
+    .touch-hint {
+      display: none;
+      margin-top: 1.5rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: #6e6a64;
+      transition: opacity 1.2s ease;
+    }
+    .touch-hint.gone { opacity: 0; }
+
+    @media (hover: none) {
+      .touch-hint { display: block; }
+    }
+
+    /* Am Handy liegen die Hinweise senkrecht am Rand, statt unter dem Text */
+    @media (max-width: 600px) {
+      .secret-note {
+        writing-mode: vertical-rl;
+        font-size: 0.65rem;
+        top: auto !important; bottom: auto !important;
+        left: auto !important; right: auto !important;
+      }
+      .note-1 { left: 8px !important;  top: 14% !important; }
+      .note-2 { left: 8px !important;  top: 58% !important; }
+      .note-3 { right: 8px !important; top: 14% !important; }
+      .note-4 { right: 8px !important; top: 58% !important; }
+    }
+
     @keyframes pulse {
       0%, 100% { opacity: 0.2; }
       50% { opacity: 1; box-shadow: 0 0 10px var(--accent); }
@@ -182,10 +248,10 @@
 
   <!-- Versteckte Hinweise im Dunkeln -->
   <div class="hidden-layer">
-    <div class="secret-note" style="top: 18%; left: 12%;">48.7758° N, 9.1829° E</div>
-    <div class="secret-note" style="top: 72%; left: 15%;">NICHTS BLEIBT IM LICHT</div>
-    <div class="secret-note" style="top: 28%; right: 14%;">21.12.2026 // 21:50</div>
-    <div class="secret-note" style="bottom: 18%; right: 18%;">SCHLÜSSEL: SOLSTIZ</div>
+    <div class="secret-note note-1" style="top: 18%; left: 12%;">48.7758° N, 9.1829° E</div>
+    <div class="secret-note note-2" style="top: 72%; left: 15%;">NICHTS BLEIBT IM LICHT</div>
+    <div class="secret-note note-3" style="top: 28%; right: 14%;">21.12.2026 // 21:50</div>
+    <div class="secret-note note-4" style="bottom: 18%; right: 18%;">SCHLÜSSEL: SOLSTIZ</div>
   </div>
 
   <header>
@@ -206,6 +272,7 @@
       <button onclick="burnThought()">Der Dunkelheit übergeben</button>
       <div id="status-msg"></div>
     </div>
+    <p class="touch-hint" id="touch-hint">WISCH DURCHS DUNKEL. NICHT ALLES HIER IST SICHTBAR.</p>
   </main>
 
   <footer>
@@ -216,16 +283,45 @@
   <script>
     // 1. Taschenlampen-Bewegung (Maus & Touch)
     const root = document.documentElement;
+    const hint = document.getElementById('touch-hint');
+    let lastInput = 0;
+
+    function moveLight(x, y) {
+      root.style.setProperty('--mouse-x', x + 'px');
+      root.style.setProperty('--mouse-y', y + 'px');
+    }
+
     document.addEventListener('mousemove', (e) => {
-      root.style.setProperty('--mouse-x', e.clientX + 'px');
-      root.style.setProperty('--mouse-y', e.clientY + 'px');
+      lastInput = performance.now();
+      moveLight(e.clientX, e.clientY);
     });
-    document.addEventListener('touchmove', (e) => {
+
+    function onTouch(e) {
       if (e.touches.length > 0) {
-        root.style.setProperty('--mouse-x', e.touches[0].clientX + 'px');
-        root.style.setProperty('--mouse-y', e.touches[0].clientY + 'px');
+        lastInput = performance.now();
+        moveLight(e.touches[0].clientX, e.touches[0].clientY);
+        hint.classList.add('gone');
       }
-    });
+    }
+    document.addEventListener('touchstart', onTouch, { passive: true });
+    document.addEventListener('touchmove', onTouch, { passive: true });
+
+    // Solange niemand Maus oder Finger bewegt, wandert das Licht langsam von selbst.
+    // So sieht man auch am Handy, dass im Dunkeln etwas versteckt ist.
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion) {
+      const start = performance.now();
+      function wander(now) {
+        if (now - lastInput > 4000) {
+          const t = (now - start) / 1000;
+          const x = innerWidth  * (0.5 + 0.42 * Math.sin(t * 0.23));
+          const y = innerHeight * (0.5 + 0.40 * Math.sin(t * 0.31 + 1.2));
+          moveLight(x, y);
+        }
+        requestAnimationFrame(wander);
+      }
+      requestAnimationFrame(wander);
+    }
 
     // 2. Live-Uhr & Countdown zur Wintersonnenwende (21. Dez)
     function updateTime() {
