@@ -524,11 +524,11 @@ ORDER = {'XL-2_Such-deinen-Namen': 'Sticker-A_Such-deinen-Namen', 'XL-4_Hier-Pun
          'Ungefuehlt-2_Siegel': 'Sticker-C_Ungefuehlt-Siegel'}
 GS = '/opt/homebrew/bin/gs'
 ICC = '/opt/homebrew/opt/ghostscript/share/ghostscript/iccprofiles/default_cmyk.icc'
-def to_pdfx1a(src, dst, title):
+def to_pdfx1a(src, dst, title, bleed=S_BLEED, page=S_PAGE):
     """Wandelt ein Chrome-PDF mit Ghostscript in PDF/X-1a:2001 um (CMYK, Schriften eingebettet,
     keine Transparenz, OutputIntent, Trim- und BleedBox). Braucht: brew install ghostscript"""
-    pt = S_BLEED / 25.4 * 72
-    side = S_PAGE / 25.4 * 72
+    pt = bleed / 25.4 * 72
+    side = page / 25.4 * 72
     defs = os.path.join(tempfile.gettempdir(), 'ungesagt_pdfx_def.ps')
     with open(defs, 'w') as fh:
         fh.write(f"""%!
@@ -555,6 +555,18 @@ def to_pdfx1a(src, dst, title):
     raw = re.sub(rb'/ArtBox ?\[[^\]]*\]', lambda m: b' ' * len(m.group(0)), raw)
     open(dst, 'wb').write(raw)
 
+WMD_TRIM, WMD_BLEED = 52, 3
+WMD_PAGE = WMD_TRIM + 2 * WMD_BLEED
+def wmd_html(html):
+    """Gleiches Motiv für WIRmachenDRUCK: Seite 58 mm, Gestaltung 4 % größer (50 → 52 mm), mittig."""
+    k = WMD_TRIM / 50
+    off = (WMD_PAGE - 54 * k) / 2 / k      # CSS-zoom skaliert auch left/top des Elements
+    html = html.replace(f'@page{{size:{S_PAGE}mm {S_PAGE}mm', f'@page{{size:{WMD_PAGE}mm {WMD_PAGE}mm')
+    html = html.replace(f'body{{width:{S_PAGE}mm;height:{S_PAGE}mm', f'body{{width:{WMD_PAGE}mm;height:{WMD_PAGE}mm')
+    old = f'.w{{position:absolute;left:{S_BLEED - 2}mm;top:{S_BLEED - 2}mm;width:54mm;height:54mm}}'
+    assert old in html, 'Sticker-Rahmen nicht gefunden'
+    return html.replace(old, f'.w{{position:absolute;left:{off:.3f}mm;top:{off:.3f}mm;width:54mm;height:54mm;zoom:{k}}}')
+
 for name, html, _, (w, h) in JOBS:
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
         fh.write(html); tmp = fh.name
@@ -570,5 +582,16 @@ for name, html, _, (w, h) in JOBS:
         out = os.path.join(DEST, 'Bestellung')
         os.makedirs(out, exist_ok=True)
         to_pdfx1a(os.path.join(DEST, name + '.pdf'), os.path.join(out, ORDER[name] + '_54,8mm_PDF-X-1a.pdf'), ORDER[name])
+        # WIRmachenDRUCK: Endformat 52 × 52 mm, Datenformat 58 × 58 mm (3 mm Beschnitt). Motiv um 4 % vergrößert.
+        wmd = wmd_html(html)
+        with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
+            fh.write(wmd); tmp2 = fh.name
+        raw = os.path.join(tempfile.gettempdir(), name + '_wmd.pdf')
+        subprocess.run(common + ['--no-pdf-header-footer', '--print-to-pdf=' + raw, 'file://' + tmp2],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wout = os.path.join(DEST, 'Bestellung', 'WIRmachenDRUCK')
+        os.makedirs(wout, exist_ok=True)
+        to_pdfx1a(raw, os.path.join(wout, ORDER[name] + '_52mm_Datenformat-58mm_PDF-X-1a.pdf'), ORDER[name], WMD_BLEED, WMD_PAGE)
+        os.unlink(tmp2); os.unlink(raw)
     os.unlink(tmp)
     print('ok', name)
