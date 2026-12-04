@@ -2,6 +2,7 @@
 Highlight-Cover und Profilbild. Gleiche Farben und Schriften wie Website und Sticker.
 
 Aufruf:  python brand/social/make_instagram.py <Zielordner>
+(Andere Skripte importieren page(), seal(), glow(), render() usw. von hier.)
 Braucht: Google Chrome (rendert die PNGs).
 """
 import math, os, subprocess, sys, tempfile
@@ -9,8 +10,6 @@ import math, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 BRAND = os.path.dirname(HERE)
 ROOT = os.path.dirname(BRAND)
-DEST = sys.argv[1]
-os.makedirs(DEST, exist_ok=True)
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 F = 'file://' + os.path.join(ROOT, 'fonts') + '/'
 L = 'file://' + os.path.join(BRAND, 'logos') + '/'
@@ -179,12 +178,20 @@ JOBS += [(f'Post-2_So-funktionierts_{i + 1}', s, 1080, 1350) for i, s in enumera
 JOBS += [(f'Story_{k}', v, 1080, 1920) for k, v in stories.items()]
 JOBS += [(k, v, 1080, 1920) for k, v in covers.items()]
 
-for name, html, w, h in JOBS:
+def render(jobs, dest):
+    os.makedirs(dest, exist_ok=True)
+    for name, html, w, h in jobs:
+        _shot(name, html, w, h, dest)
+
+def _shot(name, html, w, h, dest):
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
         fh.write(html); tmp = fh.name
     subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
                     '--virtual-time-budget=4000', '--force-device-scale-factor=1', f'--window-size={w},{h}',
-                    '--screenshot=' + os.path.join(DEST, name + '.png'), 'file://' + tmp],
+                    '--screenshot=' + os.path.join(dest, name + '.png'), 'file://' + tmp],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.unlink(tmp)
     print('ok', name)
+
+if __name__ == '__main__':
+    render(JOBS, sys.argv[1])
