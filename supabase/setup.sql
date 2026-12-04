@@ -429,3 +429,37 @@ grant execute on function public.owner_decide(text, bigint, text) to anon;
 grant execute on function public.owner_share(text, bigint, text) to anon;
 grant execute on function public.finder_view(text) to anon;
 grant execute on function public.finder_share(text, text) to anon;
+
+-- =====================================================================
+-- Herkunft: Aufrufe pro Quelle und Kampagne (UTM), Dezember 2026
+-- =====================================================================
+-- Sticker-QR-Codes führen auf Kurzlinks (/S/A …), die mit utm_source, utm_medium und
+-- utm_campaign auf die Startseite weiterleiten. Gezählt wird nur eine Zahl pro Tag und
+-- Kampagne: keine IP, kein Cookie, nichts, was auf eine Person zurückführt.
+create table if not exists public.page_sources (
+  day date not null,
+  source text not null check (source ~ '^[a-z0-9-]{1,40}$'),
+  medium text not null check (medium ~ '^[a-z0-9-]{0,40}$'),
+  campaign text not null check (campaign ~ '^[a-z0-9-]{0,40}$'),
+  views integer not null default 0,
+  primary key (day, source, medium, campaign)
+);
+alter table public.page_sources enable row level security;
+revoke all on public.page_sources from anon, authenticated;
+grant select on public.page_sources to authenticated;
+drop policy if exists "Admin liest Herkunft" on public.page_sources;
+create policy "Admin liest Herkunft" on public.page_sources for select to authenticated using (public.is_admin());
+create or replace function public.count_source(p_source text, p_medium text default '', p_campaign text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+declare s text := lower(left(coalesce(p_source, ''), 40));
+        m text := lower(left(coalesce(p_medium, ''), 40));
+        c text := lower(left(coalesce(p_campaign, ''), 40));
+begin
+  if s !~ '^[a-z0-9-]{1,40}$' or m !~ '^[a-z0-9-]{0,40}$' or c !~ '^[a-z0-9-]{0,40}$' then return; end if;
+  insert into public.page_sources (day, source, medium, campaign, views)
+  values ((now() at time zone 'Europe/Berlin')::date, s, m, c, 1)
+  on conflict (day, source, medium, campaign) do update set views = public.page_sources.views + 1;
+end;
+$$;
+revoke all on function public.count_source(text, text, text) from public;
+grant execute on function public.count_source(text, text, text) to anon;

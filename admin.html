@@ -101,6 +101,7 @@
   let messages = [];
   let feedback = [];
   let views = [];
+  let sources = [];
   let view = 'pending';
 
   // Die Anmeldung gilt nur in diesem Tab. Schließt du ihn, bist du abgemeldet.
@@ -159,6 +160,7 @@
       api('/rest/v1/feedback?select=id,created_at,text,seen&order=created_at.desc&limit=500')
     ]);
     views = await api('/rest/v1/page_views?select=day,views&order=day.desc&limit=400');
+    sources = await api('/rest/v1/page_sources?select=day,source,medium,campaign,views&order=day.desc&limit=2000').catch(() => []);
     statusEl.textContent = '';
     render();
   }
@@ -289,6 +291,24 @@
       tile(views.reduce((a, v) => a + v.views, 0), 'GESAMT'));
     wrap.append(t1, bars(days14.slice().reverse().map((d) => [shortDay(d), viewsBy[d] || 0])));
     wrap.append(el('p', 'note', 'Gezählt wird jedes Laden der Startseite, auch Neuladen. Ohne IP und ohne Cookie, deshalb keine Besucherzahl.'));
+
+    // Herkunft (UTM): z. B. Sticker-QR-Codes. Summe pro Quelle und Kampagne.
+    wrap.append(el('h2', null, 'HERKUNFT (UTM)'));
+    const keyOf = (s) => s.source + (s.campaign ? ' · ' + s.campaign : '');
+    const sumBy = (days) => {
+      const out = {};
+      for (const s of sources) if (!days || days.includes(s.day)) out[keyOf(s)] = (out[keyOf(s)] || 0) + s.views;
+      return out;
+    };
+    const all = sumBy(null), last7 = sumBy(days7);
+    const keys = Object.keys(all).sort((a, b) => all[b] - all[a]);
+    const t3 = el('div', 'tiles');
+    t3.append(tile(Object.values(last7).reduce((a, n) => a + n, 0), 'LETZTE 7 TAGE'), tile(Object.values(all).reduce((a, n) => a + n, 0), 'GESAMT'));
+    wrap.append(t3);
+    if (keys.length) wrap.append(bars(keys.map((k) => [k, all[k]])));
+    wrap.append(el('p', 'note', keys.length
+      ? 'Gesamt pro Quelle und Kampagne. Zählt einmal pro Aufruf über einen Link mit utm_source, ohne IP und ohne Cookie.'
+      : 'Noch keine Aufrufe über Sticker oder andere UTM-Links.'));
 
     wrap.append(el('h2', null, 'NACHRICHTEN'));
     const t2 = el('div', 'tiles');

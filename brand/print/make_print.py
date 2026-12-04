@@ -174,13 +174,17 @@ body{{width:{S_PAGE}mm;height:{S_PAGE}mm;overflow:hidden;background:{bg};positio
 # Druckformat 54 × 54 mm = 50 × 50 mm Endformat plus 2 mm Beschnitt. Alles Wichtige bleibt 4 mm vom Rand weg.
 # Der QR-Code steht in Großbuchstaben (alphanumerischer Modus): weniger Module, also größere Punkte,
 # und er lässt sich auch klein und schräg noch lesen. Bei Domain und https ist die Schreibweise egal.
-def qr_big(dark=TINTE):
-    q = segno.make('HTTPS://UNGESAGT0711.DE', error='m')
+# Kurzlinks pro Sticker (Ordner S/A, S/B im Repo): leiten mit UTM weiter, damit das Admin zählt, welcher Sticker wirkt.
+# Großbuchstaben, Ziffern, / und : bleiben im alphanumerischen Modus: gleich große QR-Codes wie ohne Pfad.
+QR_A = 'HTTPS://UNGESAGT0711.DE/S/A'   # Such deinen Namen
+QR_B = 'HTTPS://UNGESAGT0711.DE/S/B'   # Hier hat jemand jemanden verpasst
+def qr_big(dark=TINTE, url='HTTPS://UNGESAGT0711.DE'):
+    q = segno.make(url, error='m')
     return q.svg_inline(dark=dark, light=None, scale=10, border=0, omitsize=True)
 
-def qr_tile(size, bg='#ece6dc', pad=2.2, radius=2):
+def qr_tile(size, bg='#ece6dc', pad=2.2, radius=2, url='HTTPS://UNGESAGT0711.DE'):
     return (f'<div style="width:{size}mm;height:{size}mm;padding:{pad}mm;background:{bg};border-radius:{radius}mm;flex:none">'
-            f'<div class="qr">{qr_big()}</div></div>')
+            f'<div class="qr">{qr_big(url=url)}</div></div>')
 
 GLOW = glow_dot(1.7, (200, 138, 75), 1.2, 'vertical-align:-.6mm;')
 PAPIER = '#ece6dc'
@@ -326,7 +330,7 @@ f2 = sticker(f'''
 <p class="serif" style="font-size:27pt;line-height:.82;color:{TINTE};width:46mm;text-align:left;letter-spacing:-.01em">Such<br>deinen<br><i>Namen.</i></p>
 <div style="display:flex;gap:2.4mm;align-items:flex-end;width:46mm;margin-top:2.4mm;text-align:left">
   <p class="mono" style="font-size:5.2pt;line-height:1.45;color:{TINTE};flex:1">{SUCH_TEXT}</p>
-  {qr_tile(21, bg='#ffffff', pad=1.3)}
+  {qr_tile(21, bg='#ffffff', pad=1.3, url=QR_A)}
 </div>''', ABENDBLAU, '.c{left:4mm;width:46mm;align-items:flex-start}')
 
 # F3 · Abfahrtstafel XL (Nacht, Leuchtschrift)
@@ -346,7 +350,7 @@ f4 = sticker(f'''
   {glow_dot(5, (239, 138, 111), 2.6, 'margin-bottom:-1.4mm;')}
 </div>
 <div style="display:flex;gap:2.6mm;align-items:center;width:46mm;margin-top:3mm;text-align:left">
-  {qr_tile(21.5)}
+  {qr_tile(21.5, url=QR_B)}
   <div>
     <p class="serif" style="font-size:12.5pt;line-height:1;color:{SCHRIFT}">hat jemand jemanden verpasst.</p>
     <p class="mono" style="font-size:5.2pt;line-height:1.4;color:{NEBEL};margin-top:1.6mm">Vielleicht dich. Lies nach.</p>
@@ -556,13 +560,14 @@ def to_pdfx1a(src, dst, title, bleed=S_BLEED, page=S_PAGE):
     open(dst, 'wb').write(raw)
 
 WMD_TRIM, WMD_BLEED = 52, 3
+ROUND = {'Ungefuehlt-2_Siegel'}   # bei WIRmachenDRUCK als runder Outdoor-Aufkleber, Ø 50 mm
 WMD_PAGE = WMD_TRIM + 2 * WMD_BLEED
-def wmd_html(html):
-    """Gleiches Motiv für WIRmachenDRUCK: Seite 58 mm, Gestaltung 4 % größer (50 → 52 mm), mittig."""
-    k = WMD_TRIM / 50
-    off = (WMD_PAGE - 54 * k) / 2 / k      # CSS-zoom skaliert auch left/top des Elements
-    html = html.replace(f'@page{{size:{S_PAGE}mm {S_PAGE}mm', f'@page{{size:{WMD_PAGE}mm {WMD_PAGE}mm')
-    html = html.replace(f'body{{width:{S_PAGE}mm;height:{S_PAGE}mm', f'body{{width:{WMD_PAGE}mm;height:{WMD_PAGE}mm')
+def wmd_html(html, trim=WMD_TRIM, page=WMD_PAGE):
+    """Gleiches Motiv für WIRmachenDRUCK: Seite = Endformat + 2 × 3 mm, Gestaltung auf das Endformat skaliert, mittig."""
+    k = trim / 50
+    off = (page - 54 * k) / 2 / k      # CSS-zoom skaliert auch left/top des Elements
+    html = html.replace(f'@page{{size:{S_PAGE}mm {S_PAGE}mm', f'@page{{size:{page}mm {page}mm')
+    html = html.replace(f'body{{width:{S_PAGE}mm;height:{S_PAGE}mm', f'body{{width:{page}mm;height:{page}mm')
     old = f'.w{{position:absolute;left:{S_BLEED - 2}mm;top:{S_BLEED - 2}mm;width:54mm;height:54mm}}'
     assert old in html, 'Sticker-Rahmen nicht gefunden'
     return html.replace(old, f'.w{{position:absolute;left:{off:.3f}mm;top:{off:.3f}mm;width:54mm;height:54mm;zoom:{k}}}')
@@ -583,7 +588,11 @@ for name, html, _, (w, h) in JOBS:
         os.makedirs(out, exist_ok=True)
         to_pdfx1a(os.path.join(DEST, name + '.pdf'), os.path.join(out, ORDER[name] + '_54,8mm_PDF-X-1a.pdf'), ORDER[name])
         # WIRmachenDRUCK: Endformat 52 × 52 mm, Datenformat 58 × 58 mm (3 mm Beschnitt). Motiv um 4 % vergrößert.
-        wmd = wmd_html(html)
+        # Siegel (C) als runder Sticker: 50 mm Durchmesser, Datenformat 56 × 56 mm, 3 mm Sicherheitsabstand zur Kreiskante
+        rund = name in ROUND
+        trim = 50 if rund else WMD_TRIM
+        page = trim + 2 * WMD_BLEED
+        wmd = wmd_html(html, trim, page)
         with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as fh:
             fh.write(wmd); tmp2 = fh.name
         raw = os.path.join(tempfile.gettempdir(), name + '_wmd.pdf')
@@ -591,7 +600,8 @@ for name, html, _, (w, h) in JOBS:
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         wout = os.path.join(DEST, 'Bestellung', 'WIRmachenDRUCK')
         os.makedirs(wout, exist_ok=True)
-        to_pdfx1a(raw, os.path.join(wout, ORDER[name] + '_52mm_Datenformat-58mm_PDF-X-1a.pdf'), ORDER[name], WMD_BLEED, WMD_PAGE)
+        fname = ORDER[name] + (f'_rund-{trim}mm_Datenformat-{page}mm_PDF-X-1a.pdf' if rund else f'_{trim}mm_Datenformat-{page}mm_PDF-X-1a.pdf')
+        to_pdfx1a(raw, os.path.join(wout, fname), ORDER[name], WMD_BLEED, page)
         os.unlink(tmp2); os.unlink(raw)
     os.unlink(tmp)
     print('ok', name)
