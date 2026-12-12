@@ -102,6 +102,7 @@
       line-height: 1.05;
     }
     h1 .wordmark { display: block; height: clamp(64px, 13vw, 118px); width: auto; margin-left: -0.6rem; }
+    .compose-bar { padding: 0 2rem 1.5rem; }
     .intro p { margin-top: 1rem; color: var(--fog); font-size: 0.85rem; max-width: 560px; }
 
     /* ---------- Layout ---------- */
@@ -412,7 +413,7 @@
 
     /* ---------- Mobil ---------- */
     @media (max-width: 860px) {
-      header, .intro, .feed, footer { padding-left: 1.1rem; padding-right: 1.1rem; }
+      header, .intro, .compose-bar, .feed, footer { padding-left: 1.1rem; padding-right: 1.1rem; }
       .layout { grid-template-columns: 1fr; }
       .map-wrap { position: relative; height: 55vh; border-right: none; border-bottom: 1px solid var(--line); }
       .map-label { bottom: auto; left: auto; top: 1rem; right: 1rem; }
@@ -440,6 +441,10 @@
     </p>
   </section>
 
+  <div class="compose-bar">
+    <button class="btn" id="open-compose">Nachricht schreiben</button>
+  </div>
+
   <div class="layout">
     <div class="map-wrap">
       <div id="map" aria-label="Karte von Stuttgart mit den Orten der Nachrichten"></div>
@@ -464,7 +469,6 @@
           <button class="chip place" id="place-chip" hidden></button>
           <span class="spacer"></span>
           <button class="chip" id="open-random" type="button">ZUFALLSNACHRICHT</button>
-          <button class="btn" id="open-compose">Nachricht schreiben</button>
         </div>
       </div>
 
