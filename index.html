@@ -3,22 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ungesagt 0711</title>
-  <meta name="description" content="Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.">
+  <title>Ungesagt 0711: Nie abgeschickte Nachrichten aus Stuttgart</title>
+  <meta name="description" content="Anonymes Archiv für Stuttgart: Schreib die Nachricht, die du nie abgeschickt hast, oder such die Person, die du in der Stadt verpasst hast. Ohne Konto.">
+  <link rel="canonical" href="https://ungesagt0711.de/">
   <meta name="theme-color" content="#080808">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <!-- Vorschau beim Teilen. Crawler brauchen hier volle URLs. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ungesagt 0711">
-  <meta property="og:description" content="Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.">
+  <meta property="og:title" content="Für die Nachricht, die du nie abgeschickt hast">
+  <meta property="og:site_name" content="Ungesagt 0711">
+  <meta property="og:description" content="Anonymes Archiv für Stuttgart. Such deinen Namen, vielleicht wartet hier etwas.">
   <meta property="og:url" content="https://ungesagt0711.de/">
-  <meta property="og:image" content="https://ungesagt0711.de/og-image.png?v=2">
+  <meta property="og:image" content="https://ungesagt0711.de/og-image.png?v=3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sprechblase mit dem Text: Für die Nachricht, die du nie abgeschickt hast. Darunter: Nicht zugestellt.">
   <meta property="og:locale" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Name der Seite für Suchmaschinen -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Ungesagt 0711",
+    "alternateName": ["Ungesagt", "ungesagt0711.de"],
+    "url": "https://ungesagt0711.de/",
+    "inLanguage": "de",
+    "description": "Anonymes Archiv für Stuttgart: Nachrichten, die nie abgeschickt wurden, und Begegnungen, die verpasst wurden."
+  }
+  </script>
 
   <!-- Leaflet 1.9.4 (Karte), liegt im Repo statt bei einem CDN -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
@@ -112,7 +128,26 @@
       line-height: 1.05;
     }
     h1 .wordmark { display: block; height: clamp(64px, 13vw, 118px); width: auto; margin-left: -0.6rem; }
-    .compose-bar { padding: 0 2rem 1.5rem; }
+    .compose-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.6rem; padding: 0 2rem 1.5rem; }
+    .compose-side { font-size: 0.72rem; color: var(--fog); }
+    .compose-side a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--fog-dark); padding: 0.4rem 0 0.1rem; }
+    .compose-side a:hover, .compose-side a:focus-visible { color: var(--amber); border-bottom-color: var(--amber); }
+
+    /* ---------- So funktioniert es ---------- */
+    .about { border-top: 1px solid var(--line); padding: 3rem 2rem; }
+    .about-inner { max-width: 760px; }
+    .about h2 { font-family: var(--serif); font-weight: 400; font-size: 1.9rem; letter-spacing: .05em; line-height: 1.15; margin-bottom: 1rem; }
+    .about p { color: #a59e94; font-size: 0.85rem; line-height: 1.75; }
+    .about details { border-top: 1px solid var(--line); }
+    .about details:first-of-type { margin-top: 1.8rem; }
+    .about details:last-of-type { border-bottom: 1px solid var(--line); }
+    .about summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 52px; padding: 0.6rem 0; cursor: pointer; list-style: none; }
+    .about summary::-webkit-details-marker { display: none; }
+    .about summary::after { content: '+'; color: var(--fog); flex: none; }
+    .about details[open] summary::after { content: '–'; }
+    .about summary h3 { font-weight: 400; font-size: 0.85rem; color: var(--text); }
+    .about summary:hover h3, .about details[open] h3 { color: var(--amber); }
+    .about details p { padding: 0 0 1.2rem; max-width: 640px; }
     .intro p { margin-top: 1rem; color: var(--fog); font-size: 0.85rem; max-width: 560px; }
 
     /* ---------- Layout ---------- */
@@ -166,7 +201,7 @@
       border-radius: 0;
     }
     .field input:focus, .field select:focus, .field textarea:focus { border-bottom-color: var(--amber); }
-    .field input::placeholder, .field textarea::placeholder { color: #45413c; }
+    .field input::placeholder, .field textarea::placeholder { color: #7a746c; }
     .field select option { background: var(--panel); }
 
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -360,7 +395,7 @@
       border: 1px solid var(--line); padding: 0.6rem; cursor: pointer;
       font-size: 0.7rem; letter-spacing: .18em; color: var(--fog);
     }
-    .cat-switch small { display: block; font-size: 0.62rem; letter-spacing: .04em; color: var(--fog-dark); margin-top: .2rem; }
+    .cat-switch small { display: block; font-size: 0.68rem; letter-spacing: .02em; color: var(--fog); margin-top: .2rem; }
     .cat-switch input { position: absolute; opacity: 0; pointer-events: none; }
     .cat-switch label:has(input:checked) { border-color: var(--amber); color: var(--amber); }
     .cat-switch label:has(input:focus-visible) { outline: 1px solid var(--amber); outline-offset: 2px; }
@@ -411,7 +446,7 @@
     .close-x { position: absolute; top: -0.4rem; right: -0.4rem; width: 2.4rem; height: 2.4rem; background: none;
       border: 1px solid transparent; color: var(--fog); font: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
     .close-x:hover, .close-x:focus-visible { color: var(--amber); border-color: var(--amber); outline: none; }
-    .hint { font-size: 0.65rem; letter-spacing: .06em; color: var(--fog-dark); line-height: 1.5; }
+    .hint { font-size: 0.7rem; letter-spacing: .04em; color: var(--fog); line-height: 1.5; }
     .hint.picked { color: var(--amber); }
     .form textarea { resize: vertical; min-height: 110px; font-family: var(--serif); font-size: 1.15rem; }
     .form-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .4rem; }
@@ -421,11 +456,17 @@
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .counter { text-align: right; font-size: .6rem; color: var(--fog-dark); }
 
+    /* iOS zoomt beim Antippen in jedes Feld, dessen Schrift kleiner als 16px ist */
+    @media (pointer: coarse) {
+      .field input, .field select { font-size: 16px; letter-spacing: 0; }
+    }
+    @media (max-width: 560px) { dialog h2 { font-size: 1.7rem; letter-spacing: .02em; padding-right: 2rem; line-height: 1.15; } }
+
     /* ---------- Mobil ---------- */
     @media (max-width: 860px) {
-      header, .intro, .compose-bar, .feed, footer { padding-left: 1.1rem; padding-right: 1.1rem; }
+      header, .intro, .compose-bar, .feed, .about, footer { padding-left: 1.1rem; padding-right: 1.1rem; }
       .layout { grid-template-columns: 1fr; }
-      .map-wrap { position: relative; height: 55vh; border-right: none; border-bottom: 1px solid var(--line); }
+      .map-wrap { position: relative; height: 42vh; border-right: none; border-bottom: 1px solid var(--line); }
       .map-label { bottom: auto; left: auto; top: 1rem; right: 1rem; }
       .search-row { grid-template-columns: 1fr; }
     }
@@ -467,6 +508,7 @@
 
   <div class="compose-bar">
     <button class="btn" id="open-compose">Nachricht schreiben</button>
+    <p class="compose-side">Anonym, ohne Konto. <a href="#so-funktioniert-es">So funktioniert es</a></p>
   </div>
 
   <div class="layout">
@@ -501,9 +543,42 @@
         <span id="source-badge"></span>
       </div>
 
-      <div class="grid" id="grid" aria-live="polite"></div>
+      <!-- data-nosnippet: Suchmaschinen sollen aus den Nachrichten keine Vorschautexte machen -->
+      <div class="grid" id="grid" aria-live="polite" data-nosnippet></div>
     </main>
   </div>
+
+  <section class="about" id="so-funktioniert-es">
+    <div class="about-inner">
+      <h2>So funktioniert es</h2>
+      <p>Ungesagt 0711 ist ein anonymes Archiv für Nachrichten aus Stuttgart, die nie abgeschickt wurden. Du schreibst, was du jemandem nie gesagt hast, und wenn du magst, hängst du die Nachricht an den Ort, an dem ihr euch begegnet seid. Alle können sie lesen und nach ihrem Namen suchen.</p>
+
+      <details>
+        <summary><h3>Was kann ich hier schreiben?</h3></summary>
+        <p>Es gibt zwei Arten von Nachrichten. UNGESAGT ist für jemanden, dem du es nicht direkt sagen kannst. VERPASST ist für eine Begegnung, die du nicht festhalten konntest. Du brauchst nur einen Vornamen oder eine kurze Beschreibung und deinen Text. Der Ort ist freiwillig.</p>
+      </details>
+      <details>
+        <summary><h3>Ich habe in Stuttgart jemanden gesehen. Wie finde ich die Person wieder?</h3></summary>
+        <p>Schreib unter VERPASST, wo ihr euch begegnet seid und woran sich die Person erkennt. Setz den Ort auf die Karte und lass „Das bin ich“ eingeschaltet. Liest die Person deine Nachricht, kann sie sich melden. Versprechen lässt sich das nicht. Je mehr Leute in Stuttgart hier lesen, desto besser stehen die Chancen.</p>
+      </details>
+      <details>
+        <summary><h3>Was passiert, wenn ich mich in einer Nachricht erkenne?</h3></summary>
+        <p>Steht „Das bin ich“ darunter, kannst du darauf drücken und kurz schreiben, woran man dich erkennt. Die Person, die geschrieben hat, sieht deine Antwort in ihrem Briefkasten und entscheidet, ob du gemeint bist. Kontaktdaten seht ihr erst, wenn ihr beide zustimmt.</p>
+      </details>
+      <details>
+        <summary><h3>Ist das wirklich anonym?</h3></summary>
+        <p>Du brauchst kein Konto und gibst weder deinen Namen noch deine E-Mail-Adresse an. Deine Nachricht selbst ist öffentlich. Schreib also nichts hinein, was dich oder andere verrät, wenn du das nicht willst. Was genau gespeichert wird, steht unter <a href="datenschutz.html">Datenschutz</a>.</p>
+      </details>
+      <details>
+        <summary><h3>Kann eine Nachricht gelöscht werden?</h3></summary>
+        <p>Ja. Das geht auch, wenn du dich in einer Nachricht erkennst und sie hier nicht haben willst. Wie du dich meldest, steht unter <a href="datenschutz.html">Datenschutz</a>.</p>
+      </details>
+      <details>
+        <summary><h3>Was kostet das?</h3></summary>
+        <p>Nichts. Lesen, Schreiben und Antworten sind kostenlos.</p>
+      </details>
+    </div>
+  </section>
 
   <footer>
     <div>UNGESAGT // 0711 <span class="credit">· Inspiriert von <a href="https://theunsentproject.com" target="_blank" rel="noopener noreferrer">The Unsent Project</a> von Rora Blue</span></div>
@@ -570,6 +645,11 @@
         <input type="text" id="f-recipient" maxlength="40" required placeholder="Vorname oder kurze Beschreibung">
       </label>
 
+      <label class="field">NACHRICHT
+        <textarea id="f-text" maxlength="600" required placeholder="Was du nie gesagt hast ..."></textarea>
+        <span class="counter" id="f-count">0 / 600</span>
+      </label>
+
       <label class="field"><span>ORT <span class="optional">· FREIWILLIG</span></span>
         <select id="f-spot"></select>
       </label>
@@ -583,11 +663,6 @@
         <input type="color" id="f-color" class="color-native" value="#d98cff" tabindex="-1" aria-hidden="true">
         <span class="hint" id="color-hint"></span>
       </div>
-
-      <label class="field">NACHRICHT
-        <textarea id="f-text" maxlength="600" required placeholder="Was du nie gesagt hast ..."></textarea>
-        <span class="counter" id="f-count">0 / 600</span>
-      </label>
 
       <div class="reply-box">
         <label class="check"><input type="checkbox" id="f-replies" checked> „DAS BIN ICH“ ERLAUBEN</label>
@@ -1094,6 +1169,9 @@
   // =====================================================================
   // 6. KARTE
   // =====================================================================
+  const touchOnly = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const MAP_LABEL = touchOnly ? 'KARTE // TIPP AUF EINEN PUNKT' : 'KARTE // KLICK AUF EINEN PUNKT';
+  $('map-label').textContent = MAP_LABEL;
   let map = null;
   let markerLayer = null;
   let tileLayer = null;
@@ -1105,7 +1183,10 @@
       $('map-label').textContent = 'KARTE KONNTE NICHT GELADEN WERDEN';
       return;
     }
+    // Am Handy scrollt ein Finger die Seite, zwei Finger bewegen und zoomen die Karte.
+    // Sonst bleibt man beim Scrollen in der Karte hängen und sieht die Nachrichten darunter nie.
     map = L.map('map', {
+      dragging: !touchOnly,
       zoomControl: true,
       scrollWheelZoom: true,
       minZoom: 11,
@@ -1184,7 +1265,10 @@
       marker.bindTooltip(`${g.location} · ${g.items.length} ${g.items.length === 1 ? 'Nachricht' : 'Nachrichten'}`,
         { direction: 'top', offset: [0, -14] });
       marker.bindPopup(() => popupContent(g), { maxWidth: 280 });
-      marker.on('click', () => selectSpot(key, g.location));
+      marker.on('click', () => {
+        if (picking) { map.closePopup(); finishPick({ lat: g.lat, lng: g.lng }); return; }   // Punkt liegt dort schon: denselben Ort nehmen
+        selectSpot(key, g.location);
+      });
       marker.on('mouseover', () => highlightCards(key, true));
       marker.on('mouseout', () => highlightCards(key, false));
       marker.addTo(markerLayer);
@@ -1314,9 +1398,14 @@
   $('f-replies').addEventListener('change', (e) => { $('question-field').hidden = !e.target.checked; });
 
   let composeOpenedAt = 0;
+  let draftSent = true;    // true = beim nächsten Öffnen mit leerem Formular anfangen
   $('open-compose').addEventListener('click', () => {
-    resetForm();
-    composeOpenedAt = Date.now();
+    // Wer das Fenster aus Versehen schließt, findet seinen Text beim nächsten Öffnen wieder.
+    // Der Entwurf lebt nur in dieser offenen Seite, gespeichert wird nichts.
+    if (draftSent) { resetForm(); composeOpenedAt = Date.now(); }
+    draftSent = false;
+    $('form-msg').textContent = '';
+    if (picked && map && !pickMarker) pickMarker = L.marker([picked.lat, picked.lng], { icon: markerIcon(0, 'pick-marker') }).addTo(map);
     $('compose').showModal();
   });
   function closeCompose() {
@@ -1336,17 +1425,22 @@
     if (!map) return;
     picking = true;
     $('compose').close();
-    $('map-label').textContent = 'KLICK JETZT AUF DEN ORT IN DER KARTE';
+    $('map-label').textContent = touchOnly ? 'TIPP JETZT AUF DEN ORT IN DER KARTE' : 'KLICK JETZT AUF DEN ORT IN DER KARTE';
+    map.dragging.enable();   // beim Ortswählen darf auch ein Finger die Karte schieben
     $('map-label').classList.add('pick');
     map.getContainer().scrollIntoView({ behavior: 'smooth', block: 'center' });
-    map.once('click', (e) => {
-      picking = false;
-      $('map-label').textContent = 'KARTE // KLICK AUF EINEN PUNKT';
-      $('map-label').classList.remove('pick');
-      $('compose').showModal();
-      setPickedPlace(e.latlng);
-    });
+    map.off('click', onPick).once('click', onPick);
   });
+  const onPick = (e) => finishPick(e.latlng);
+  function finishPick(latlng) {
+    picking = false;
+    map.off('click', onPick);
+    $('map-label').textContent = MAP_LABEL;
+    if (touchOnly) map.dragging.disable();
+    $('map-label').classList.remove('pick');
+    $('compose').showModal();
+    setPickedPlace(latlng);
+  }
 
   $('compose-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1383,6 +1477,7 @@
     formMsg.textContent = 'WIRD ZUGESTELLT ...';
     try {
       const result = await saveMessage({ recipient, location, lat, lng, category, color, text, replies, question });
+      draftSent = true;
       closeCompose();
       if (result === 'local') {
         $('source-badge').textContent = 'TESTMODUS // NACHRICHT NUR LOKAL ANGEZEIGT';
@@ -1397,8 +1492,12 @@
         }
         if (result.key) {
           storeKey(result.key, recipient);
-          showKey(result.key, (result.status === 'review' ? 'Deine Nachricht wird erst geprüft. ' : '') +
+          showKey(result.key, (result.status === 'review' ? 'Deine Nachricht ist angekommen und wird erst geprüft. ' : 'Deine Nachricht steht jetzt im Archiv. ') +
             'Über diesen Link siehst du, ob sich jemand meldet. Speicher ihn dir, zum Beispiel in deinen Notizen. Ohne ihn kommst du nicht an die Antworten.');
+        } else {
+          showKey(null, result.status === 'review'
+            ? 'Deine Nachricht ist angekommen. Sie wird erst geprüft und erscheint danach im Archiv.'
+            : 'Deine Nachricht steht jetzt im Archiv.');
         }
       }
     } catch (err) {
@@ -1460,7 +1559,10 @@
   // ---------- Schlüssel anzeigen ----------
   function showKey(k, lead) {
     $('keybox-lead').textContent = lead;
-    $('keybox-link').value = keyLink(k);
+    // Ohne „Das bin ich“ gibt es keinen Schlüssel, dann ist das Fenster nur die Bestätigung
+    $('keybox-title').textContent = k ? 'Dein Schlüssel' : 'Zugestellt';
+    $('keybox').querySelectorAll('.key-link, .form-actions, .hint').forEach((n) => { n.hidden = !k; });
+    $('keybox-link').value = k ? keyLink(k) : '';
     $('keybox-copy').textContent = 'Link kopieren';
     $('keybox').showModal();
   }

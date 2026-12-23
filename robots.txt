@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ungesagt0711.de/sitemap.xml
