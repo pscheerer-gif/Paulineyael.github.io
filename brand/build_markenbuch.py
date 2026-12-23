@@ -36,7 +36,7 @@ def tables():
     out += ['', '### Schrift', '', '| Stil | Schrift | Größe | Wofür |', '| --- | --- | --- | --- |']
     for g in tokens['type']['groups']:
         for st in g['styles']:
-            fam = 'Space Mono' if g['family'] != 'serif' else 'Ungesagt Brief (kursiv)' if st.get('fontStyle') == 'italic' else 'Cormorant Garamond'
+            fam = {'mono': 'Space Mono', 'brief': 'Ungesagt Brief (kursiv)'}.get(g['family'], 'Cormorant Garamond')
             out.append(f"| `{st['name']}` | {fam} | {st['fontSize']} | {st['usage']} |")
     out += ['', '### Abstände und Ecken', '', '| Token | Wert | Wofür |', '| --- | --- | --- |']
     for fam in ('spacing', 'radius', 'shadow'):

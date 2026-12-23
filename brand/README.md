@@ -102,10 +102,10 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 
 | Stil | Schrift | Größe | Wofür |
 | --- | --- | --- | --- |
-| `wortmarke` | Ungesagt Brief (kursiv) | 96px | Nur für den Namen selbst und große Plakatzeilen. Immer kursiv, immer klein geschrieben. |
 | `titel` | Cormorant Garamond | 48px | Seitentitel und Dialogtitel. |
 | `nachricht-gross` | Cormorant Garamond | 30px | Eine einzelne Nachricht im Fokus: Zufallsnachricht, Story, Plakat. |
 | `nachricht` | Cormorant Garamond | 19px | Nachrichtentext in der Karte. |
+| `wortmarke` | Ungesagt Brief (kursiv) | 96px | Nur für den Namen selbst und große Plakatzeilen. Immer kursiv, immer klein geschrieben. |
 | `zitat` | Ungesagt Brief (kursiv) | 22px | Kursive Zwischenzeilen, z. B. unter der Karte in der Story. |
 | `label` | Space Mono | 11px | Feldnamen, Knöpfe, Filter, Fußzeilen. Immer in Großbuchstaben, weit gesperrt. |
 | `meta` | Space Mono | 12px | Empfänger und Ort in der Karte. |
