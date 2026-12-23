@@ -71,6 +71,8 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 ## Story und Social
 
 - Stories haben 1080 × 1920px auf `grund`. Oben steht der Kopf mit Punkt, in der Mitte die Nachrichtenkarte mit Schein in ihrer Stimmungsfarbe, darunter kursiv in `zitat` „Gesehen auf ungesagt“ und die Adresse in `bernstein`. Oben und unten bleiben je 250px frei für die Leisten von Instagram.
+- Das Teilen-Bild der Website gibt es in drei Gestaltungen. **Blase:** die Nachricht als abgeschickte Sprechblase, darunter der glimmende Punkt und „NICHT ZUGESTELLT“. **Ort:** der Umriss von Stuttgart, alle Punkte leise, der eine in seiner Stimmungsfarbe. **Karte:** die Nachrichtenkarte von der Seite.
+- Erlaubt eine Nachricht „Das bin ich“, steht statt „Gesehen auf ungesagt“ die Zeile „Bist du gemeint?“. Unter der Adresse bleibt Platz für den Link-Sticker.
 - Der Stempel darf als Sticker in einer Ecke stehen, nie über einer Nachricht.
 - Für Posts gilt dasselbe auf 1080 × 1350px.
 
