@@ -319,6 +319,16 @@
     #random-card .msg { cursor: default; transform: none; box-shadow: 0 0 40px -12px var(--mood); }
     #random-card .bubble { font-size: 1.5rem; }
     #random-card { margin: 0.4rem 0 1.2rem; }
+    #random h2 { padding-right: 2.2rem; line-height: 1.15; }
+    #random-card .share-btn { display: none; }   /* der Knopf steht schon unter der Karte */
+    .share-btn { white-space: nowrap; }
+    #story { width: min(700px, calc(100vw - 2rem)); }
+    #story-box { position: relative; }
+    .story-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem; align-items: center; }
+    .story-preview img { display: block; height: min(560px, calc(100vh - 11rem)); width: auto; aspect-ratio: 9 / 16; background: var(--bg); border: 1px solid var(--line); }
+    .story-side { display: grid; gap: 1.1rem; justify-items: start; }
+    .story-links { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+    .story-links .link-btn { padding: .3rem 0; }
     .empty { color: var(--fog-dark); font-size: 0.8rem; letter-spacing: 0.1em; padding: 2rem 0; }
 
     .footer-links { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
@@ -470,6 +480,13 @@
       .map-label { bottom: auto; left: auto; top: 1rem; right: 1rem; }
       .search-row { grid-template-columns: 1fr; }
     }
+    @media (max-width: 620px) {
+      #story { padding: 1.2rem; }
+      #story h2 { margin-bottom: .8rem; }
+      .story-cols { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .story-preview img { height: min(50vh, 440px); margin: 0 auto; }
+      .story-side { gap: .8rem; }
+    }
     /* Auf dem Handy macht die Uhr dem Briefkasten Platz */
     @media (max-width: 560px) {
       header { gap: 0.6rem; letter-spacing: 0.12em; }
@@ -597,8 +614,35 @@
       <h2 id="random-title">Zufallsnachricht</h2>
       <div id="random-card"></div>
       <div class="form-actions">
-        <button type="button" class="link-btn" id="random-share">ALS STORY TEILEN</button>
+        <button type="button" class="link-btn" id="random-share">STORY TEILEN</button>
         <button type="button" class="btn" id="random-next">Noch eine</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Nachricht als Bild für die Story -->
+  <dialog id="story" aria-labelledby="story-title">
+    <div id="story-box">
+      <button type="button" class="close-x" id="close-story" aria-label="Schließen">&times;</button>
+      <h2 id="story-title">Als Story teilen</h2>
+      <div class="story-cols">
+        <div class="story-preview"><img id="story-img" alt="Vorschau des Story-Bilds" width="1080" height="1920"></div>
+        <div class="story-side">
+          <div class="filter-row" id="story-styles" role="group" aria-label="Gestaltung">
+            <button type="button" class="chip" data-style="blase" aria-pressed="true">BLASE</button>
+            <button type="button" class="chip" data-style="ort" aria-pressed="false">ORT</button>
+            <button type="button" class="chip" data-style="karte" aria-pressed="false">KARTE</button>
+          </div>
+          <label class="check"><input type="checkbox" id="story-hide"> NAMEN VERDECKEN</label>
+          <button type="button" class="btn" id="story-share">Bild teilen</button>
+          <div class="story-links">
+            <button type="button" class="link-btn" id="story-save">BILD SPEICHERN</button>
+            <button type="button" class="link-btn" id="story-link">LINK KOPIEREN</button>
+          </div>
+          <p class="hint" id="story-hint">Kopier den Link und füg ihn in Instagram als Link-Sticker ein. Er führt direkt zu dieser Nachricht.</p>
+          <p class="hint">Teil nichts, womit du jemanden bloßstellst. Das Bild entsteht auf deinem Gerät und wird nirgendwohin geschickt, bis du es teilst.</p>
+          <div class="form-msg" id="story-msg" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </dialog>
@@ -673,6 +717,7 @@
       </div>
 
       <p class="hint">Keine Telefonnummern, Links oder Beleidigungen. Saubere Nachrichten erscheinen sofort, alle anderen erst nach einer Prüfung.</p>
+      <p class="hint">Deine Nachricht ist öffentlich. Andere können sie als Bild teilen, zum Beispiel in ihrer Story. Schreib nichts, woran dich jemand erkennt, wenn du das nicht willst.</p>
 
       <!-- Falle für Bots: Menschen sehen dieses Feld nicht -->
       <label class="hp" aria-hidden="true">Website <input type="text" id="f-website" tabindex="-1" autocomplete="off"></label>
@@ -977,8 +1022,8 @@
     if (!opts.plain) {
       const share = el('button', 'share-btn', 'STORY TEILEN');
       share.type = 'button';
-      share.title = 'Als Instagram-Story speichern';
-      share.addEventListener('click', (e) => { e.stopPropagation(); shareImage(m); });
+      share.title = 'Als Bild für deine Story';
+      share.addEventListener('click', (e) => { e.stopPropagation(); openStory(m); });
       share.addEventListener('keydown', (e) => e.stopPropagation());
       foot.append(share);
       if (m.replies_open) {
@@ -994,177 +1039,361 @@
     return card;
   }
 
-  // ---------- Zufallsnachricht ----------
+  // ---------- Zufallsnachricht und geteilte Nachricht ----------
   let randomCurrent = null;
+  function showSingle(m, title) {
+    randomCurrent = m;
+    $('random-title').textContent = title;
+    $('random-card').replaceChildren(m ? buildCard(m) : el('p', 'empty', messages.length
+      ? 'Diese Nachricht gibt es nicht mehr. Hier liegen aber noch andere.' : 'Hier ist es noch still.'));
+    $('random-share').hidden = !m;
+    $('random-next').hidden = m ? messages.length < 2 : !messages.length;
+  }
   function showRandom() {
     const pool = filtered().length ? filtered() : messages;
-    const box = $('random-card');
-    box.replaceChildren();
-    if (!pool.length) {
-      randomCurrent = null;
-      box.append(el('p', 'empty', 'Hier ist es noch still.'));
-      $('random-share').hidden = true;
-      $('random-next').hidden = true;
-      return;
-    }
+    if (!pool.length) { showSingle(null, 'Zufallsnachricht'); return; }
     let pick;
     do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === randomCurrent);
-    randomCurrent = pick;
-    box.append(buildCard(pick));
-    $('random-share').hidden = false;
-    $('random-next').hidden = pool.length < 2;
+    showSingle(pick, 'Zufallsnachricht');
   }
   $('open-random').addEventListener('click', () => { showRandom(); $('random').showModal(); });
   $('random-next').addEventListener('click', showRandom);
   $('close-random').addEventListener('click', () => $('random').close());
-  $('random-share').addEventListener('click', () => { if (randomCurrent) shareImage(randomCurrent); });
+  $('random-share').addEventListener('click', () => { if (randomCurrent) openStory(randomCurrent); });
 
-  // ---------- Teilbild als Instagram-Story (1080 x 1920) ----------
+  // Link aus einer Story (…/#n=123): genau diese Nachricht groß zeigen
+  const MESSAGE_FIELDS = 'id,recipient,location,lat,lng,category,color,text,created_at,published_at,replies_open,question';
+  async function checkShared() {
+    const hit = location.hash.match(/^#n=([a-z0-9-]{1,20})$/);
+    if (!hit) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let m = messages.find(x => String(x.id) === hit[1]) || null;
+    if (!m && backendReady && /^\d+$/.test(hit[1])) {   // älter als die geladenen 1000
+      try { m = (await sb('/rest/v1/messages?select=' + MESSAGE_FIELDS + '&id=eq.' + hit[1]))[0] || null; } catch (e) { /* dann eben nicht */ }
+    }
+    showSingle(m, 'Gefunden in Stuttgart');
+    if (!$('random').open) $('random').showModal();
+  }
+
+  // ---------- Bild für die Story (1080 x 1920) ----------
+  // Das Bild entsteht komplett im Browser. Oben und unten bleibt Platz für die Leisten von Instagram.
+  const SW = 1080, SH = 1920, SERIF = '"Cormorant Garamond", Georgia, serif', MONO = '"Space Mono", monospace';
+  // Stadtgrenze, vereinfacht: [(Länge - 9) * 10000, (Breite - 48) * 10000]
+  // © GeoBasis-DE / BKG 2019 (Daten verändert), Datenlizenz Deutschland – Namensnennung – 2.0
+  const CITY = [[2252,8660],[2300,8630],[2336,8494],[2399,8457],[2442,8470],[2373,8418],[2384,8375],[2445,8353],[2418,8262],[2500,8188],[2531,8198],[2574,8097],[2534,8090],[2554,8021],[2484,7943],[2514,7922],[2614,7962],[2654,7914],[2732,7942],[2734,7894],[2900,7916],[2889,7877],[2952,7891],[2991,7855],[2936,7823],[2994,7786],[3071,7809],[3073,7784],[3154,7780],[3136,7745],[3005,7755],[2882,7689],[2761,7701],[2727,7626],[2754,7570],[2587,7454],[2612,7439],[2536,7405],[2436,7438],[2403,7382],[2249,7317],[2143,7314],[2128,7269],[2297,7100],[2399,7096],[2397,6983],[2437,6989],[2452,6946],[2022,6902],[1668,7053],[1394,7082],[1183,7071],[838,7150],[746,7209],[784,7239],[608,7294],[666,7301],[669,7345],[561,7331],[524,7404],[390,7413],[474,7478],[680,7472],[622,7502],[648,7556],[776,7548],[759,7672],[850,7718],[865,7831],[752,7898],[840,7971],[867,8083],[767,8147],[868,8259],[852,8331],[941,8382],[994,8293],[1081,8293],[1133,8218],[1381,8281],[1390,8373],[1319,8429],[1426,8453],[1337,8575],[1407,8564],[1409,8608],[1536,8612],[1652,8515],[1901,8478],[1939,8512],[2075,8528],[2059,8614],[2206,8672]];
+
+  // Text mit Sperrung. Ältere Safari-Versionen kennen ctx.letterSpacing nicht, dort Zeichen für Zeichen.
+  function spaced(ctx, text, x, y, gap, align, halo) {
+    const chars = [...text];
+    const w = ctx.measureText(text).width + gap * (chars.length - 1);
+    let left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    if ('letterSpacing' in ctx) {
+      ctx.letterSpacing = gap + 'px';
+      if (halo) ctx.strokeText(text, left, y);
+      ctx.fillText(text, left, y);
+      ctx.letterSpacing = '0px';
+    } else {
+      for (const ch of chars) { if (halo) ctx.strokeText(ch, left, y); ctx.fillText(ch, left, y); left += ctx.measureText(ch).width + gap; }
+    }
+    return w;
+  }
+  function clip(ctx, text, maxWidth, gap) {
+    let chars = [...text];
+    const width = (t) => ctx.measureText(t).width + gap * [...t].length;
+    if (width(text) <= maxWidth) return text;
+    while (chars.length > 1 && width(chars.join('') + '…') > maxWidth) chars.pop();
+    return chars.join('').trimEnd() + '…';
+  }
   function wrapLines(ctx, text, maxWidth) {
     const lines = [];
-    for (const para of String(text).split('\n')) {
+    const fits = (t) => ctx.measureText(t).width <= maxWidth;
+    for (const para of text.split('\n')) {
       let line = '';
-      for (const word of para.split(/\s+/).filter(Boolean)) {
-        const test = line ? line + ' ' + word : word;
-        if (ctx.measureText(test).width <= maxWidth || !line) line = test;
-        else { lines.push(line); line = word; }
+      for (let word of para.split(/\s+/).filter(Boolean)) {
+        if (line && fits(line + ' ' + word)) { line += ' ' + word; continue; }
+        if (line) lines.push(line);
+        while (!fits(word)) {                      // sehr langes Wort umbrechen
+          const chars = [...word];
+          let n = chars.length - 1;
+          while (n > 1 && !fits(chars.slice(0, n).join(''))) n--;
+          lines.push(chars.slice(0, n).join(''));
+          word = chars.slice(n).join('');
+        }
+        line = word;
       }
       lines.push(line);
     }
     return lines;
   }
-
-  async function shareImage(m) {
-    try {
-      await Promise.all([
-        document.fonts.load('60px "Cormorant Garamond"'),
-        document.fonts.load('italic 60px "Cormorant Garamond"'),
-        document.fonts.load('28px "Space Mono"')
-      ]);
-    } catch (e) { /* dann eben mit Ersatzschrift */ }
-    const W = 1080, H = 1920;
-    const mood = safeColor(m.color);
-    const c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    const ctx = c.getContext('2d');
-
-    const mono = (size, color) => { ctx.font = size + 'px "Space Mono", monospace'; ctx.fillStyle = color; };
-    const serif = (size, color, italic) => { ctx.font = (italic ? 'italic ' : '') + size + 'px "Cormorant Garamond", Georgia, serif'; ctx.fillStyle = color; };
-    const spaced = (text, x, y, spacing, align) => {
-      ctx.letterSpacing = spacing + 'px';
-      const w = ctx.measureText(text).width;
-      ctx.fillText(text, align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y);
-      ctx.letterSpacing = '0px';
-      return w;
-    };
-
-    // Hintergrund mit leichtem Schein in der Stimmungsfarbe
-    ctx.fillStyle = '#080808';
-    ctx.fillRect(0, 0, W, H);
-    const glow = ctx.createRadialGradient(W / 2, 820, 0, W / 2, 820, 760);
-    glow.addColorStop(0, mood + '2e');
-    glow.addColorStop(1, '#08080800');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Kopf: die Wortmarke (unterhalb der Story-Leiste von Instagram)
-    const logo = await new Promise((res) => {
-      const img = new Image();
-      img.onload = () => res(img); img.onerror = () => res(null);
-      img.src = 'brand/logos/ungesagt-wortmarke-nacht-transparent.svg';
-    });
-    if (logo) {
-      const lw = 420, lh = lw * 262 / 884;
-      ctx.drawImage(logo, W / 2 - lw / 2, 365 - lh, lw, lh);
-    } else {
-      serif(96, '#d4cfc7', true); spaced('ungesagt', W / 2, 300, 0, 'center');
+  // Größte Schrift suchen, mit der der ganze Text in die Fläche passt
+  function fitText(ctx, text, maxWidth, maxHeight, max, min) {
+    let size = max, lines, lh;
+    for (;; size -= 2) {
+      ctx.font = size + 'px ' + SERIF;
+      lines = wrapLines(ctx, text, maxWidth);
+      lh = size * (size > 60 ? 1.2 : 1.28);
+      if (lines.length * lh <= maxHeight || size <= min) break;
     }
-
-    // Karte
-    const CX = 90, CW = W - 180, pad = 56;
-    const innerW = CW - 2 * pad;
-    const textX = CX + pad + 34, textW = CW - 2 * pad - 34 - 24;
-    let size = 64, lines;
+    const room = Math.floor(maxHeight / lh);
+    if (lines.length > room) { lines = lines.slice(0, room); lines[room - 1] += ' …'; }
+    const width = Math.max(...lines.map(l => ctx.measureText(l).width));
+    return { size, lines, lh, width, height: lines.length * lh };
+  }
+  function drawText(ctx, t, x, y, color) {
+    ctx.font = t.size + 'px ' + SERIF;
+    ctx.fillStyle = color;
+    t.lines.forEach((l, i) => ctx.fillText(l, x, y + i * t.lh + t.lh / 2 + t.size * 0.27));
+  }
+  function glowDot(ctx, x, y, r, color, reach) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, reach);
+    g.addColorStop(0, color + 'aa'); g.addColorStop(0.25, color + '44'); g.addColorStop(1, color + '00');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // „AN: NAME“, auf Wunsch mit Balken statt Name. Lange Namen werden kleiner, erst dann gekürzt.
+  function layoutTo(ctx, m, maxWidth, hide) {
+    let size = 42, name, lead;
+    const width = (t) => ctx.measureText(t).width + 4 * [...t].length;
     do {
-      serif(size);
-      lines = wrapLines(ctx, m.text, textW);
-      if (lines.length * size * 1.32 <= 760) break;
-      size -= 4;
-    } while (size > 30);
-    const lh = size * 1.32;
-    const textH = Math.min(lines.length * lh, 760);
-    const bubbleH = textH + 64;
-    const cardH = pad + 70 + 52 + 48 + 40 + bubbleH + 40 + 30 + pad;
-    const CY = Math.round(390 + Math.max(0, (1000 - cardH) / 2));
+      size -= 2;
+      ctx.font = size + 'px ' + MONO;
+      lead = width('AN:') + size * 0.6;
+      name = m.recipient.toUpperCase();
+    } while (!hide && size > 26 && lead + width(name) > maxWidth);
+    name = clip(ctx, name, maxWidth - lead, 4);
+    return { size, name, lead, hide, width: lead + (hide ? 230 : width(name)) };
+  }
+  function drawTo(ctx, a, x, y) {
+    ctx.font = a.size + 'px ' + MONO;
+    ctx.fillStyle = '#8a847c';
+    spaced(ctx, 'AN:', x, y, 4);
+    ctx.fillStyle = '#d4cfc7';
+    if (a.hide) ctx.fillRect(x + a.lead, y - 33, 230, 42);
+    else spaced(ctx, a.name, x + a.lead, y, 4);
+  }
 
-    ctx.shadowColor = mood + '88'; ctx.shadowBlur = 50;
-    ctx.fillStyle = '#0f0e0d';
-    ctx.fillRect(CX, CY, CW, cardH);
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#2b2825'; ctx.lineWidth = 2;
-    ctx.strokeRect(CX, CY, CW, cardH);
-    ctx.fillStyle = mood;
-    ctx.fillRect(CX, CY, CW, 6);
+  const BOX = { x: 90, w: 900, top: 420, bottom: 1330 };   // Fläche zwischen Wortmarke und Fuß
 
-    // Kategorie
-    mono(24, mood);
-    ctx.letterSpacing = '5px';
-    const tagW = ctx.measureText(m.category).width + 34;
-    ctx.letterSpacing = '0px';
-    ctx.strokeStyle = mood; ctx.lineWidth = 2;
-    ctx.strokeRect(CX + pad, CY + pad - 6, tagW, 46);
-    spaced(m.category, CX + pad + 17, CY + pad + 26, 5);
+  // BLASE: abgeschickt, aber nie angekommen
+  function storyBlase(ctx, m, mood, text, hide) {
+    const pad = 60, maxW = 860 - 2 * pad;
+    const t = fitText(ctx, text, maxW, BOX.bottom - BOX.top - 90 - 2 * pad - 80, 92, 30);
+    const w = Math.max(360, Math.min(860, t.width + 2 * pad)), h = t.height + 2 * pad - 10;
+    const x = BOX.x + BOX.w - w;
+    const y = BOX.top + 90 + (BOX.bottom - BOX.top - 90 - h - 80) / 2, r = 54;
+    const to = layoutTo(ctx, m, BOX.w, hide);
+    drawTo(ctx, to, Math.min(x, BOX.x + BOX.w - to.width), y - 56);
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h - 4, x + w + 24, y + h + 14);
+      ctx.quadraticCurveTo(x + w - 14, y + h + 16, x + w - 38, y + h - 3);
+      ctx.quadraticCurveTo(x + w - 46, y + h, x + w - r - 6, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.lineTo(x, y + r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+    ctx.save(); ctx.shadowColor = mood + '99'; ctx.shadowBlur = 90; ctx.fillStyle = '#12100e'; path(); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = mood; ctx.lineWidth = 3; path(); ctx.stroke();
+    drawText(ctx, t, x + pad, y + pad - 5, '#e6e1d9');
+    ctx.font = '28px ' + MONO; ctx.fillStyle = '#8a847c';
+    const sy = y + h + 82;
+    const sw = spaced(ctx, 'NICHT ZUGESTELLT', x + w, sy, 5, 'right');
+    glowDot(ctx, x + w - sw - 34, sy - 10, 9, '#c88a4b', 48);
+  }
 
-    // An / Ort (Name gekürzt, falls er zu lang ist)
-    let y = CY + pad + 100;
-    mono(26, '#5e5952'); spaced('AN:', CX + pad, y, 4);
-    mono(36, '#d4cfc7');
-    let name = String(m.recipient).toUpperCase();
-    const nameMax = innerW - 90;
-    ctx.letterSpacing = '3px';
-    while (ctx.measureText(name).width > nameMax && name.length > 3) name = name.slice(0, -2) + '…';
-    ctx.letterSpacing = '0px';
-    spaced(name, CX + pad + 90, y, 3);
-    y += 56;
+  // ORT: ganz Stuttgart als leiser Umriss, ein Punkt leuchtet
+  function storyOrt(ctx, m, mood, text, hide) {
+    const t = fitText(ctx, text, BOX.w, 345, 64, 28);
+    const ty = BOX.bottom - t.height;
+    drawText(ctx, t, BOX.x, ty, '#e6e1d9');
+    const top = 395, bottom = ty - 95;
+    const k = Math.cos(48.78 * Math.PI / 180);
+    const scale = Math.min((bottom - top) / 1772, BOX.w / (2764 * k));
+    const ox = SW / 2 - (2764 * k * scale) / 2, oy = top + ((bottom - top) - 1772 * scale) / 2;
+    const px = (lng) => ox + ((lng - 9) * 1e4 - 390) * k * scale;
+    const py = (lat) => oy + (8673 - (lat - 48) * 1e4) * scale;
+    ctx.beginPath();
+    CITY.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](px(9 + a / 1e4), py(48 + b / 1e4)));
+    ctx.closePath();
+    ctx.fillStyle = '#0f0e0d'; ctx.fill();
+    ctx.strokeStyle = '#5e5952'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    const seen = new Set();
+    for (const o of messages) {                    // alle anderen Orte im Archiv, ganz leise
+      if (o.lat == null || o.lng == null || seen.has(placeKey(o)) || placeKey(o) === placeKey(m)) continue;
+      seen.add(placeKey(o));
+      glowDot(ctx, px(+o.lng), py(+o.lat), 4, '#8a6238', 18);
+    }
+    const x = px(+m.lng), y = py(+m.lat);
+    glowDot(ctx, x, y, 13, mood, 170);
+    ctx.lineWidth = 2;
+    [[40, '99'], [68, '44']].forEach(([r, a]) => { ctx.strokeStyle = mood + a; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); });
     if (m.location) {
-      mono(26, '#5e5952'); spaced('ORT:', CX + pad, y, 4);
-      mono(28, '#8a847c'); spaced(m.location, CX + pad + 90, y, 2);
+      ctx.font = '30px ' + MONO; ctx.fillStyle = mood;
+      const label = clip(ctx, m.location.toUpperCase(), 560, 5);
+      const lw = ctx.measureText(label).width + 5 * label.length;
+      const lx = Math.max(BOX.x + lw / 2, Math.min(BOX.x + BOX.w - lw / 2, x));
+      const ly = y > (top + bottom) / 2 ? y - 92 : y + 116;
+      ctx.strokeStyle = '#0b0a09'; ctx.lineWidth = 14; ctx.lineJoin = 'round';   // dunkler Rand, damit der Umriss nicht stört
+      spaced(ctx, label, lx, ly, 5, 'center', true);
     }
+    drawTo(ctx, layoutTo(ctx, m, BOX.w, hide), BOX.x, ty - 40);
+    // Quellenangabe, verlangt von der Datenlizenz
+    ctx.font = '15px ' + MONO; ctx.fillStyle = '#5e5952';
+    spaced(ctx, 'STADTGRENZE © GEOBASIS-DE / BKG 2019 (VERÄNDERT)', SW / 2, 1890, 1, 'center');
+  }
 
-    // Sprechblase mit dem Text
-    const by = y + 40;
-    ctx.fillStyle = 'rgba(255,255,255,0.03)';
-    ctx.fillRect(CX + pad, by, innerW, bubbleH);
-    ctx.fillStyle = mood;
-    ctx.fillRect(CX + pad, by, 5, bubbleH);
-    serif(size, '#d4cfc7');
-    ctx.textBaseline = 'top';
-    lines.forEach((line, i) => { if ((i + 1) * lh <= 760 + lh * 0.3) ctx.fillText(line, textX, by + 32 + i * lh - size * 0.12); });
-    ctx.textBaseline = 'alphabetic';
-
-    // Fuß der Karte
-    mono(22, '#8a847c'); spaced('VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at), CX + pad, by + bubbleH + 62, 4);
-
-    // Werbung für die Seite
-    const ay = Math.max(CY + cardH + 150, 1450);
-    serif(54, '#d4cfc7', true); spaced('Gesehen auf ungesagt', W / 2, ay, 1, 'center');
-    mono(26, '#8a847c'); spaced('Du willst auch eine Nachricht hinterlassen?', W / 2, ay + 70, 1, 'center');
-    mono(30, mood); spaced(SITE_URL, W / 2, ay + 130, 2, 'center');
-
-    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'ungesagt-story.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Ungesagt 0711' }); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
+  // KARTE: so, wie die Nachricht auf der Seite steht
+  function storyKarte(ctx, m, mood, text, hide) {
+    const x = BOX.x, w = BOX.w, pad = 54, inner = w - 2 * pad;
+    const head = m.location ? 178 : 122;
+    const t = fitText(ctx, text, inner - 76, BOX.bottom - BOX.top - head - 170, 74, 30);
+    const h = head + t.height + 170, y = BOX.top + (BOX.bottom - BOX.top - h) / 2;
+    ctx.save(); ctx.shadowColor = mood + '77'; ctx.shadowBlur = 70; ctx.fillStyle = '#0f0e0d'; ctx.fillRect(x, y, w, h); ctx.restore();
+    ctx.strokeStyle = '#23211f'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = mood; ctx.fillRect(x, y, w, 6);
+    ctx.font = '24px ' + MONO;
+    const tw = ctx.measureText(m.category).width + 5 * (m.category.length - 1) + 34;
+    ctx.strokeStyle = mood; ctx.strokeRect(x + w - pad - tw, y + 48, tw, 48);
+    spaced(ctx, m.category, x + w - pad - tw + 17, y + 80, 5);
+    drawTo(ctx, layoutTo(ctx, m, inner - tw - 30, hide), x + pad, y + 88);
+    if (m.location) {
+      ctx.font = '28px ' + MONO; ctx.fillStyle = '#8a847c';
+      spaced(ctx, clip(ctx, 'ORT: ' + m.location, inner, 2), x + pad, y + 146, 2);
     }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'ungesagt-story.png';
+    const by = y + head;
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x + pad, by, inner, t.height + 56);
+    ctx.fillStyle = mood; ctx.fillRect(x + pad, by, 5, t.height + 56);
+    drawText(ctx, t, x + pad + 40, by + 28, '#e6e1d9');
+    ctx.font = '22px ' + MONO; ctx.fillStyle = '#8a847c';
+    spaced(ctx, 'VERÖFFENTLICHT ' + formatDate(m.published_at || m.created_at), x + pad, y + h - 46, 4);
+  }
+
+  let grain = null;
+  function drawGrain(ctx) {                        // feines Korn, sonst macht Instagram Streifen in die dunklen Verläufe
+    if (!grain) {
+      grain = document.createElement('canvas');
+      grain.width = grain.height = 256;
+      const g = grain.getContext('2d'), d = g.createImageData(256, 256);
+      for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 8; }
+      g.putImageData(d, 0, 0);
+    }
+    ctx.fillStyle = ctx.createPattern(grain, 'repeat');
+    ctx.fillRect(0, 0, SW, SH);
+  }
+
+  let wordmark = null;
+  const loadWordmark = () => wordmark || (wordmark = new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => { wordmark = null; res(null); };
+    img.src = 'brand/logos/ungesagt-wortmarke-nacht-transparent.svg';
+  }));
+
+  async function storyImage(m, style, hide) {
+    const [logo] = await Promise.all([loadWordmark(),
+      ...['60px ' + SERIF, 'italic 60px ' + SERIF, '28px ' + MONO].map(f => document.fonts.load(f).catch(() => {}))]);
+    const c = document.createElement('canvas');
+    c.width = SW; c.height = SH;
+    const ctx = c.getContext('2d');
+    const mood = safeColor(m.color);
+    ctx.fillStyle = '#080808';
+    ctx.fillRect(0, 0, SW, SH);
+    const glow = ctx.createRadialGradient(SW / 2, 860, 0, SW / 2, 860, 900);
+    glow.addColorStop(0, mood + '24'); glow.addColorStop(1, mood + '00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, SW, SH);
+
+    if (logo) ctx.drawImage(logo, SW / 2 - 165, 262, 340, 340 * 262 / 884);
+    else { ctx.font = 'italic 84px ' + SERIF; ctx.fillStyle = '#d4cfc7'; spaced(ctx, 'ungesagt', SW / 2, 340, 0, 'center'); }
+
+    let text = String(m.text).trim().replace(/\r/g, '').replace(/\n{3,}/g, '\n\n');
+    const name = m.recipient.trim();
+    if (hide && /^[\p{L}-]{2,}$/u.test(name)) {    // den Namen auch im Text verdecken
+      text = text.replace(new RegExp('(?<![\\p{L}])' + name + '(?![\\p{L}])', 'giu'), '•••');
+    }
+    ({ blase: storyBlase, ort: storyOrt, karte: storyKarte })[style](ctx, m, mood, text, hide);
+
+    ctx.font = 'italic 56px ' + SERIF; ctx.fillStyle = '#d4cfc7';
+    spaced(ctx, m.replies_open ? 'Bist du gemeint?' : 'Gesehen auf ungesagt', SW / 2, 1440, 0, 'center');
+    ctx.font = '32px ' + MONO; ctx.fillStyle = '#c88a4b';
+    spaced(ctx, SITE_URL, SW / 2, 1500, 2, 'center');
+    drawGrain(ctx);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', 0.94));
+  }
+
+  // ---------- Fenster „Als Story teilen“ ----------
+  // Das Bild ist fertig, bevor jemand auf „Teilen“ tippt: Das iPhone öffnet das Teilen-Menü nur direkt nach einem Tipp.
+  const story = { m: null, style: 'blase', file: null, url: null, run: 0 };
+  const shareLink = (m) => 'https://' + SITE_URL + '/t#n=' + m.id;
+
+  async function renderStory() {
+    const run = ++story.run;
+    story.file = null;
+    $('story-share').disabled = $('story-save').disabled = true;
+    try {
+      const blob = await storyImage(story.m, story.style, $('story-hide').checked);
+      if (run !== story.run) return;               // inzwischen wurde etwas anderes gewählt
+      if (story.url) URL.revokeObjectURL(story.url);
+      story.url = URL.createObjectURL(blob);
+      story.file = new File([blob], 'ungesagt-story.jpg', { type: 'image/jpeg' });
+      $('story-img').src = story.url;
+      const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [story.file] }));
+      $('story-share').hidden = !canShare;
+      $('story-save').className = canShare ? 'link-btn' : 'btn';
+      $('story-share').disabled = $('story-save').disabled = false;
+    } catch (err) {
+      if (run !== story.run) return;
+      console.error(err);
+      $('story-msg').textContent = 'Das Bild ließ sich nicht erstellen. Versuch es gleich noch mal.';
+    }
+  }
+  function setStoryStyle(style) {
+    story.style = style;
+    document.querySelectorAll('#story-styles .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === style)));
+  }
+  function openStory(m) {
+    story.m = m;
+    const hasSpot = m.lat != null && m.lng != null;
+    document.querySelector('#story-styles [data-style="ort"]').hidden = !hasSpot;
+    setStoryStyle(story.style === 'ort' && !hasSpot ? 'blase' : story.style);
+    $('story-hide').checked = false;
+    $('story-msg').textContent = '';
+    $('story-link').textContent = 'LINK KOPIEREN';
+    $('story-img').removeAttribute('src');
+    $('story').showModal();
+    renderStory();
+  }
+  document.querySelectorAll('#story-styles .chip').forEach(b => b.addEventListener('click', () => { setStoryStyle(b.dataset.style); renderStory(); }));
+  $('story-hide').addEventListener('change', renderStory);
+  $('close-story').addEventListener('click', () => $('story').close());
+  function saveStory() {
+    if (!story.file) return;
+    const a = el('a');
+    a.href = story.url;
+    a.download = story.file.name;
     document.body.append(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $('story-msg').textContent = 'GESPEICHERT';
   }
+  $('story-save').addEventListener('click', saveStory);
+  $('story-share').addEventListener('click', async () => {
+    if (!story.file) return;
+    try { await navigator.share({ files: [story.file] }); }
+    catch (e) { if (!e || e.name !== 'AbortError') saveStory(); }
+  });
+  $('story-link').addEventListener('click', async () => {
+    const link = shareLink(story.m);
+    try { await navigator.clipboard.writeText(link); $('story-link').textContent = 'LINK KOPIERT'; }
+    catch (e) { $('story-msg').textContent = link; }
+  });
 
   // =====================================================================
   // 6. KARTE
@@ -1804,7 +2033,7 @@
     storeKey(m[1]);
     openMailbox(m[1]);
   }
-  window.addEventListener('hashchange', checkHash);
+  window.addEventListener('hashchange', () => { checkHash(); checkShared(); });
 
   // =====================================================================
   // 9. UHR & START
@@ -1875,6 +2104,7 @@
     initMap();
     await loadMessages();
     refresh();
+    checkShared();
   })();
   </script>
 </body>
