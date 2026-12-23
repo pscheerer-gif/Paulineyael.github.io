@@ -38,7 +38,7 @@ def glow_dot(d, rgb, halo, extra='', bg=(8, 8, 8)):
 
 BASE = f'''
 @font-face{{font-family:"Cormorant Garamond";src:url({F}cormorant-garamond-400-normal.woff2)}}
-@font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({F}cormorant-garamond-400-italic.woff2)}}
+@font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({F}ungesagt-brief-400-italic.woff2)}}
 @font-face{{font-family:"Space Mono";src:url({F}space-mono-400-normal.woff2)}}
 *{{box-sizing:border-box;margin:0;padding:0}}
 html{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
