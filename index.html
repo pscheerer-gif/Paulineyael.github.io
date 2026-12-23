@@ -16,7 +16,7 @@
   <meta property="og:site_name" content="Ungesagt 0711">
   <meta property="og:description" content="Anonymes Archiv für Stuttgart. Such deinen Namen, vielleicht wartet hier etwas.">
   <meta property="og:url" content="https://ungesagt0711.de/">
-  <meta property="og:image" content="https://ungesagt0711.de/og-image.png?v=3">
+  <meta property="og:image" content="https://ungesagt0711.de/og-image.png?v=4">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Sprechblase mit dem Text: Für die Nachricht, die du nie abgeschickt hast. Darunter: Nicht zugestellt.">
@@ -46,8 +46,9 @@
     /* Schriften liegen im Repo, keine Verbindung zu Google */
     @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400; font-display: swap;
       src: url('fonts/cormorant-garamond-400-normal.woff2') format('woff2'); }
+    /* Kursiv ist eine eigene Schrift (Ungesagt Brief, aus IM Fell Double Pica). Sie hängt am selben Familiennamen, damit <i> und Canvas sie automatisch nehmen. */
     @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap;
-      src: url('fonts/cormorant-garamond-400-italic.woff2') format('woff2'); }
+      src: url('fonts/ungesagt-brief-400-italic.woff2') format('woff2'); }
     @font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 400; font-display: swap;
       src: url('fonts/space-mono-400-normal.woff2') format('woff2'); }
 
@@ -516,7 +517,7 @@
   </header>
 
   <section class="intro">
-    <h1><img class="wordmark" src="brand/logos/ungesagt-wortmarke-nacht-transparent.svg" alt="Ungesagt 0711" width="884" height="262"></h1>
+    <h1><img class="wordmark" src="brand/logos/ungesagt-wortmarke-nacht-transparent.svg" alt="Ungesagt 0711" width="817" height="262"></h1>
     <p>
       Ein Archiv für Stuttgart: für die Nachricht, die du nie abgeschickt hast, und für die Person, nach der du dich nicht umgedreht hast.
       Such nach deinem Namen. Vielleicht wartet hier etwas auf dich.
@@ -1310,7 +1311,7 @@
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, SW, SH);
 
-    if (logo) ctx.drawImage(logo, SW / 2 - 165, 262, 340, 340 * 262 / 884);
+    if (logo) ctx.drawImage(logo, SW / 2 - 165, 262, 340, 340 * 262 / 817);
     else { ctx.font = 'italic 84px ' + SERIF; ctx.fillStyle = '#d4cfc7'; spaced(ctx, 'ungesagt', SW / 2, 340, 0, 'center'); }
 
     let text = String(m.text).trim().replace(/\r/g, '').replace(/\n{3,}/g, '\n\n');

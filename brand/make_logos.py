@@ -43,7 +43,7 @@ class Face:
             x += adv + track
         return out, x
 
-serif_i = Face('cormorant-garamond-400-italic.woff2')
+serif_i = Face('ungesagt-brief-400-italic.woff2')
 mono = Face('space-mono-400-normal.woff2')
 
 # Farben

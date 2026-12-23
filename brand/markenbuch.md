@@ -44,9 +44,10 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 
 ## Schrift
 
-- **Cormorant Garamond** ist die Stimme: alles, was ein Mensch sagt. Nachrichten in `nachricht`, eine einzelne Nachricht groß in `nachricht-gross`, Titel in `titel`, kursive Zwischenzeilen in `zitat`.
+- **Cormorant Garamond** ist die Stimme: alles, was ein Mensch sagt. Nachrichten in `nachricht`, eine einzelne Nachricht groß in `nachricht-gross`, Titel in `titel`. Sie steht immer gerade.
+- **Ungesagt Brief** ist die Kursive: rau und dunkel wie Bleisatz auf einem alten Brief. Sie steht in der Wortmarke, im Signet und auf dem Wort oder der Zeile, auf die es ankommt. Die Datei beruht auf IM Fell Double Pica Italic. Vor dem 23.12.2026 war die Kursive Cormorant Garamond Italic; gedruckte Sticker und ältere Posts bleiben gültig.
 - **Space Mono** ist der Apparat: alles, was das System sagt. Labels in `label`, immer in Großbuchstaben und weit gesperrt. Empfänger und Ort in `meta`, Erklärtext in `fliesstext`.
-- Misch die beiden nie in einer Zeile. Eine Nachricht steht nie in Mono, ein Knopf nie in der Serifenschrift.
+- Misch Serifenschrift und Space Mono nie in einer Zeile. Eine Nachricht steht nie in Mono, ein Knopf nie in der Serifenschrift.
 - Fett gibt es nicht. Betonung entsteht durch Größe, Kursiv oder Bernstein.
 
 ## Formen und Licht

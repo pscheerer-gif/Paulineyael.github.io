@@ -21,7 +21,7 @@ KORALLE, ROSE, ABENDBLAU, PAPIER, HONIG = '#ef8a6f', '#ec9bb0', '#82aee8', '#ece
 
 BASE = f'''
 @font-face{{font-family:"Cormorant Garamond";src:url({F}cormorant-garamond-400-normal.woff2)}}
-@font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({F}cormorant-garamond-400-italic.woff2)}}
+@font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({F}ungesagt-brief-400-italic.woff2)}}
 @font-face{{font-family:"Space Mono";src:url({F}space-mono-400-normal.woff2)}}
 *{{margin:0;padding:0;box-sizing:border-box}}
 .serif{{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400}}

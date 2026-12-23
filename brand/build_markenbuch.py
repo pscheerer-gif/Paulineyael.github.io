@@ -35,15 +35,14 @@ def tables():
         out.append(f"| `{t['name']}` | {v['nacht']} | {v['papier']} | {t['usage']} |")
     out += ['', '### Schrift', '', '| Stil | Schrift | Größe | Wofür |', '| --- | --- | --- | --- |']
     for g in tokens['type']['groups']:
-        fam = 'Cormorant Garamond' if g['family'] == 'serif' else 'Space Mono'
         for st in g['styles']:
-            it = ' kursiv' if st.get('fontStyle') == 'italic' else ''
-            out.append(f"| `{st['name']}` | {fam}{it} | {st['fontSize']} | {st['usage']} |")
+            fam = 'Space Mono' if g['family'] != 'serif' else 'Ungesagt Brief (kursiv)' if st.get('fontStyle') == 'italic' else 'Cormorant Garamond'
+            out.append(f"| `{st['name']}` | {fam} | {st['fontSize']} | {st['usage']} |")
     out += ['', '### Abstände und Ecken', '', '| Token | Wert | Wofür |', '| --- | --- | --- |']
     for fam in ('spacing', 'radius', 'shadow'):
         for t in tokens[fam]['tokens']:
             out.append(f"| `{t['name']}` | {t['value']} | {t['usage']} |")
-    out += ['', 'Die Schriftdateien liegen im Ordner `fonts/` der Website. Beide Schriften stehen unter der SIL Open Font License.']
+    out += ['', 'Die Schriftdateien liegen im Ordner `fonts/` der Website. Alle drei Schriften stehen unter der SIL Open Font License.']
     return '\n'.join(out)
 
 def logo_gallery(prefix):
@@ -116,7 +115,7 @@ def md_to_html(md):
 fonts = 'file://' + os.path.join(ROOT, 'fonts') + '/'
 doc = f'''<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
 @font-face{{font-family:"Cormorant Garamond";src:url({fonts}cormorant-garamond-400-normal.woff2)}}
-@font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({fonts}cormorant-garamond-400-italic.woff2)}}
+@font-face{{font-family:"Cormorant Garamond";font-style:italic;src:url({fonts}ungesagt-brief-400-italic.woff2)}}
 @font-face{{font-family:"Space Mono";src:url({fonts}space-mono-400-normal.woff2)}}
 @page{{size:A4;margin:0}}
 html{{background:#080808;-webkit-print-color-adjust:exact;print-color-adjust:exact}}

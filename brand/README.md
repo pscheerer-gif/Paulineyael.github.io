@@ -49,9 +49,10 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 
 ## Schrift
 
-- **Cormorant Garamond** ist die Stimme: alles, was ein Mensch sagt. Nachrichten in `nachricht`, eine einzelne Nachricht groß in `nachricht-gross`, Titel in `titel`, kursive Zwischenzeilen in `zitat`.
+- **Cormorant Garamond** ist die Stimme: alles, was ein Mensch sagt. Nachrichten in `nachricht`, eine einzelne Nachricht groß in `nachricht-gross`, Titel in `titel`. Sie steht immer gerade.
+- **Ungesagt Brief** ist die Kursive: rau und dunkel wie Bleisatz auf einem alten Brief. Sie steht in der Wortmarke, im Signet und auf dem Wort oder der Zeile, auf die es ankommt. Die Datei beruht auf IM Fell Double Pica Italic. Vor dem 23.12.2026 war die Kursive Cormorant Garamond Italic; gedruckte Sticker und ältere Posts bleiben gültig.
 - **Space Mono** ist der Apparat: alles, was das System sagt. Labels in `label`, immer in Großbuchstaben und weit gesperrt. Empfänger und Ort in `meta`, Erklärtext in `fliesstext`.
-- Misch die beiden nie in einer Zeile. Eine Nachricht steht nie in Mono, ein Knopf nie in der Serifenschrift.
+- Misch Serifenschrift und Space Mono nie in einer Zeile. Eine Nachricht steht nie in Mono, ein Knopf nie in der Serifenschrift.
 - Fett gibt es nicht. Betonung entsteht durch Größe, Kursiv oder Bernstein.
 
 ## Formen und Licht
@@ -101,11 +102,11 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 
 | Stil | Schrift | Größe | Wofür |
 | --- | --- | --- | --- |
-| `wortmarke` | Cormorant Garamond kursiv | 96px | Nur für den Namen selbst und große Plakatzeilen. Immer kursiv, immer klein geschrieben. |
+| `wortmarke` | Ungesagt Brief (kursiv) | 96px | Nur für den Namen selbst und große Plakatzeilen. Immer kursiv, immer klein geschrieben. |
 | `titel` | Cormorant Garamond | 48px | Seitentitel und Dialogtitel. |
 | `nachricht-gross` | Cormorant Garamond | 30px | Eine einzelne Nachricht im Fokus: Zufallsnachricht, Story, Plakat. |
 | `nachricht` | Cormorant Garamond | 19px | Nachrichtentext in der Karte. |
-| `zitat` | Cormorant Garamond kursiv | 22px | Kursive Zwischenzeilen, z. B. unter der Karte in der Story. |
+| `zitat` | Ungesagt Brief (kursiv) | 22px | Kursive Zwischenzeilen, z. B. unter der Karte in der Story. |
 | `label` | Space Mono | 11px | Feldnamen, Knöpfe, Filter, Fußzeilen. Immer in Großbuchstaben, weit gesperrt. |
 | `meta` | Space Mono | 12px | Empfänger und Ort in der Karte. |
 | `fliesstext` | Space Mono | 14px | Erklärtexte, Intro, Datenschutz. |
@@ -127,7 +128,7 @@ Dazu kommt eine Farbe pro Person: Wer schreibt, wählt für den Menschen eine St
 | `glimmen` | 0 0 22px rgba(200, 138, 75, 0.35) | Hover auf dem Schreiben-Knopf und auf Karten (dort in der Stimmungsfarbe). |
 | `glimmen-punkt` | 0 0 10px 3px rgba(200, 138, 75, 0.9) | Der Punkt in Logo, Marker und Kopfzeile. |
 
-Die Schriftdateien liegen im Ordner `fonts/` der Website. Beide Schriften stehen unter der SIL Open Font License.
+Die Schriftdateien liegen im Ordner `fonts/` der Website. Alle drei Schriften stehen unter der SIL Open Font License.
 
 ## Logo-Dateien
 
