@@ -182,6 +182,7 @@
       font: inherit; font-size: 0.7rem; letter-spacing: 0.2em; color: var(--fog);
       background: rgba(8, 8, 8, 0.85); padding: 0.4rem 0.7rem; border: 1px solid var(--line); cursor: pointer;
     }
+    .map-toggle { display: inline-flex; align-items: center; gap: 0.7rem; }
     .map-toggle:hover, .map-toggle[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
     #map.dots-only { background: #050505; }
     .map-label.pick { color: var(--amber); border-color: var(--amber); }
@@ -440,7 +441,21 @@
     .color-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
     .reply-box { display: grid; gap: .7rem; border: 1px solid var(--line); padding: .8rem .9rem; }
     .check { display: flex; align-items: center; gap: .6rem; font-size: 0.7rem; letter-spacing: .2em; color: var(--text); cursor: pointer; }
-    .check input { accent-color: var(--amber); width: 16px; height: 16px; flex: none; }
+    /* An/Aus-Schalter: Der Punkt wandert und staucht sich kurz (Toggle-Squash). Klasse .squash kommt aus dem Skript,
+       damit beim Öffnen eines Fensters nichts von selbst wackelt. */
+    .check input, .sw {
+      appearance: none; -webkit-appearance: none; flex: none; display: inline-block; position: relative; box-sizing: border-box;
+      width: 40px; height: 22px; border: 1px solid var(--fog); border-radius: 11px; background: var(--bg); cursor: pointer;
+      transition: border-color .2s;
+    }
+    .check input::before, .sw::before {
+      content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--fog);
+      transition: translate .28s cubic-bezier(.3, .9, .4, 1), background-color .2s;
+    }
+    .check input:checked, [aria-pressed="true"] > .sw { border-color: var(--amber); }
+    .check input:checked::before, [aria-pressed="true"] > .sw::before { translate: 18px 0; background: var(--amber); }
+    .check input.squash::before, .sw.squash::before { animation: squash .42s ease-out; }
+    @keyframes squash { 0% { scale: 1 1; } 30% { scale: 1.45 .68; } 62% { scale: .84 1.14; } 82% { scale: 1.05 .96; } 100% { scale: 1 1; } }
     .form-msg { font-size: .7rem; letter-spacing: .1em; color: var(--amber); min-height: 1.2em; }
     .form-msg[data-tone="error"] { color: var(--error); }
     .form-msg[data-tone="error"]::before { content: '! '; }
@@ -479,6 +494,23 @@
     .hint.picked { color: var(--amber); }
     .form textarea { resize: vertical; min-height: 110px; font-family: var(--serif); font-size: 1.15rem; }
     .form-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .4rem; }
+    /* Absenden: Der Rahmen zieht sich zur Linie zusammen, die Linie füllt sich, dann steht das Ergebnis da */
+    .send { position: relative; flex: none; border-color: transparent; }
+    .send:hover { background: transparent; color: var(--amber); box-shadow: none; }
+    .send::before { content: ''; position: absolute; inset: -1px; border: 1px solid currentColor; transition: transform .22s ease-in-out, opacity .22s, background-color .25s; }
+    .send:hover:not(:disabled)::before { background: rgba(200,138,75,.14); }
+    .send-label { display: inline-block; position: relative; min-width: calc(12.5ch + 2.64em); white-space: nowrap; text-align: center; transition: opacity .16s; }
+    .send-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--line); opacity: 0; overflow: hidden; transition: opacity .16s; }
+    .send-line i { display: block; height: 100%; background: var(--amber); transform: scaleX(0); transform-origin: left; }
+    .send[data-state="sending"]::before { transform: scaleY(.04); opacity: 0; }
+    .send[data-state="sending"] .send-label { opacity: 0; }
+    .send[data-state="sending"] .send-line { opacity: 1; }
+    .send[data-state="sending"] .send-line i { transform: scaleX(.92); transition: transform 1.6s cubic-bezier(.15, .7, .3, 1) .1s; }
+    .send[data-state="full"]::before { transform: scaleY(.04); opacity: 0; }
+    .send[data-state="full"] .send-label { opacity: 0; }
+    .send[data-state="full"] .send-line { opacity: 1; }
+    .send[data-state="full"] .send-line i { transform: scaleX(1); transition: transform .15s ease-out; }
+    .send[data-state="done"] { color: var(--ok); }
     .link-btn { background: none; border: none; color: var(--fog); font-size: .7rem; letter-spacing: .2em; cursor: pointer; }
     .link-btn:hover { color: var(--text); }
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -518,6 +550,11 @@
     @media (prefers-reduced-motion: reduce) {
       .pulse, .glow-marker .ring, #open-compose { animation: none; }
       .msg { transition: none; }
+      .check input::before, .sw::before, .send *, .send::before { transition: none !important; animation: none !important; }
+      /* Ohne Bewegung: nur der Text im Knopf wechselt */
+      .send[data-state]::before { transform: none !important; opacity: 1 !important; }
+      .send[data-state] .send-label { opacity: 1 !important; }
+      .send[data-state] .send-line { opacity: 0 !important; }
     }
   </style>
 </head>
@@ -551,7 +588,7 @@
     <div class="map-wrap">
       <div id="map" aria-label="Karte von Stuttgart mit den Orten der Nachrichten"></div>
       <div class="map-label" id="map-label">KARTE // KLICK AUF EINEN PUNKT</div>
-      <button type="button" class="map-toggle" id="map-toggle" aria-pressed="false">NUR PUNKTE</button>
+      <button type="button" class="map-toggle" id="map-toggle" aria-pressed="false">NUR PUNKTE<span class="sw" aria-hidden="true"></span></button>
     </div>
 
     <main class="feed">
@@ -652,7 +689,7 @@
             <button type="button" class="chip" data-style="ort" aria-pressed="false">ORT</button>
             <button type="button" class="chip" data-style="karte" aria-pressed="false">KARTE</button>
           </div>
-          <label class="check"><input type="checkbox" id="story-hide"> NAMEN VERDECKEN</label>
+          <label class="check"><input type="checkbox" role="switch" id="story-hide"> NAMEN VERDECKEN</label>
           <button type="button" class="btn" id="story-share">Bild teilen</button>
           <div class="story-links">
             <button type="button" class="link-btn" id="story-save">BILD SPEICHERN</button>
@@ -728,7 +765,7 @@
       </div>
 
       <div class="reply-box">
-        <label class="check"><input type="checkbox" id="f-replies" checked> „DAS BIN ICH“ ERLAUBEN</label>
+        <label class="check"><input type="checkbox" role="switch" id="f-replies" checked> „DAS BIN ICH“ ERLAUBEN</label>
         <p class="hint">Fühlt sich jemand gemeint, kann die Person sich melden. Du bekommst dafür einen privaten Link und entscheidest selbst, ob es die richtige Person ist. Kontaktdaten seht ihr erst, wenn ihr beide zustimmt.</p>
         <label class="field" id="question-field"><span>KONTROLLFRAGE <span class="optional">· FREIWILLIG</span></span>
           <input type="text" id="f-question" maxlength="120" placeholder="Was weiß nur die richtige Person? z. B. Was hatte ich in der Hand?">
@@ -744,7 +781,7 @@
       <div class="form-msg" id="form-msg" aria-live="polite"></div>
       <div class="form-actions">
         <button type="button" class="link-btn" id="cancel-compose">ABBRECHEN</button>
-        <button type="submit" class="btn" id="submit-compose">Absenden</button>
+        <button type="submit" class="btn send" id="submit-compose"><span class="send-label">Absenden</span><span class="send-line" aria-hidden="true"><i></i></span></button>
       </div>
     </form>
   </dialog>
@@ -1465,7 +1502,7 @@
     $('map-toggle').addEventListener('click', () => {
       const on = $('map-toggle').getAttribute('aria-pressed') !== 'true';
       $('map-toggle').setAttribute('aria-pressed', String(on));
-      $('map-toggle').textContent = on ? 'KARTE ZEIGEN' : 'NUR PUNKTE';
+      squash($('map-toggle').querySelector('.sw'));
       $('map').classList.toggle('dots-only', on);
       if (on) map.removeLayer(tileLayer); else tileLayer.addTo(map);
     });
@@ -1658,6 +1695,18 @@
     if (picked && map && !pickMarker) pickMarker = L.marker([picked.lat, picked.lng], { icon: markerIcon(0, 'pick-marker') }).addTo(map);
     $('compose').showModal();
   });
+  // Schalter: kurz stauchen, wenn jemand umschaltet
+  function squash(node) { node.classList.remove('squash'); void node.offsetWidth; node.classList.add('squash'); }
+  document.addEventListener('change', (e) => { if (e.target.matches('.check input')) squash(e.target); });
+
+  // Absenden-Knopf: '' = bereit, 'sending' = Linie läuft, 'full' = Linie voll, 'done' = Ergebnis steht im Knopf
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  function sendState(state, label) {
+    const b = $('submit-compose');
+    if (state) b.dataset.state = state; else delete b.dataset.state;
+    b.querySelector('.send-label').textContent = label;
+    b.disabled = Boolean(state);
+  }
   function closeCompose() {
     $('compose').close();
   }
@@ -1723,11 +1772,18 @@
       return;
     }
 
-    $('submit-compose').disabled = true;
+    sendState('sending', 'Sendet ...');
     say(formMsg, 'WIRD ZUGESTELLT ...');
     try {
-      const result = await saveMessage({ recipient, location, lat, lng, category, color, text, replies, question });
+      // Die Linie läuft mindestens kurz, damit sie nicht nur aufblitzt. Ein Fehler wartet nicht.
+      const [result] = await Promise.all([saveMessage({ recipient, location, lat, lng, category, color, text, replies, question }), pause(350)]);
       draftSent = true;
+      sendState('full', 'Sendet ...');
+      await pause(150);
+      // „Im Archiv“ nur, wenn die Nachricht wirklich schon dort steht. Sonst wird sie erst geprüft.
+      sendState('done', result.status === 'published' ? 'Im Archiv ✓' : 'Angekommen ✓');
+      say(formMsg, '');
+      await pause(600);
       closeCompose();
       if (result === 'local') {
         $('source-badge').textContent = 'TESTMODUS // NACHRICHT NUR LOKAL ANGEZEIGT';
@@ -1760,7 +1816,7 @@
         e.includes('busy')              ? 'Gerade ist hier sehr viel los. Versuch es später noch mal.' :
                                           'Das hat nicht geklappt. Versuch es gleich noch mal.', 'error');
     } finally {
-      $('submit-compose').disabled = false;
+      sendState('', 'Absenden');
     }
   });
 
